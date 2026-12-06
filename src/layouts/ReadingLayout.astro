@@ -16,6 +16,7 @@ interface Props {
   sectionLabel: string;
   sectionHref: string;
   headings: Heading[];
+  controlLoopSample?: boolean;
 }
 
 const {
@@ -27,6 +28,7 @@ const {
   sectionLabel,
   sectionHref,
   headings,
+  controlLoopSample = false,
 } = Astro.props;
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -99,7 +101,7 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
           </details>
         )}
 
-        <article class="prose" id="article-content">
+        <article class="prose" id="article-content" data-control-loop={controlLoopSample || undefined}>
           <slot />
         </article>
       </div>

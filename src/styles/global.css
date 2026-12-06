@@ -1472,3 +1472,46 @@ svg {
     animation-duration: 0.01ms !important;
   }
 }
+/* 控制循环样稿：以正文的自然换行为基准调整阅读节奏。 */
+.prose[data-control-loop] {
+  font-size: 17px;
+  line-height: 1.8;
+}
+.prose[data-control-loop] p,
+.prose[data-control-loop] :is(ol, ul) {
+  margin-bottom: 14px;
+}
+.prose[data-control-loop] li {
+  margin-block: 4px;
+}
+.prose[data-control-loop] h2 {
+  margin: 38px 0 12px;
+  padding-top: 16px;
+}
+.prose[data-control-loop] .table-wrap {
+  margin: 18px 0;
+}
+.prose[data-control-loop] :is(td, th) {
+  padding: 8px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.prose[data-control-loop] figure.diagram-figure {
+  margin: 22px 0;
+}
+.prose[data-control-loop] .diagram-caption {
+  margin: 8px 0 0;
+  line-height: 1.55;
+}
+@media (max-width: 640px) {
+  .prose[data-control-loop] {
+    font-size: 16px;
+    line-height: 1.8;
+  }
+  .prose[data-control-loop] h2 {
+    margin-top: 30px;
+    font-size: 22px;
+  }
+  .prose[data-control-loop] :is(td, th) {
+    padding: 7px 9px;
+  }
+}
