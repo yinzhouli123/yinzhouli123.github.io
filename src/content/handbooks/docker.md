@@ -4,7 +4,7 @@ summary: "面向机器人开发环境的镜像分层、设备挂载、宿主机�
 category: "构建与部署"
 date: "2026-12-04"
 order: 13
-readingTime: 21
+readingTime: 22
 shortTitle: "Docker 与 Compose"
 spineColor: "#7a6a53"
 ---
@@ -1036,11 +1036,14 @@ volumes:
 
 <p>将宿主机目录挂载进容器。</p>
 
-<p>适合：
-- 开发源码。
-- 配置文件。
-- rosbag 数据。
-- 需要宿主机直接访问的文件。</p>
+<p>适合：</p>
+
+<ul>
+<li>开发源码。</li>
+<li>配置文件。</li>
+<li>rosbag 数据。</li>
+<li>需要宿主机直接访问的文件。</li>
+</ul>
 
 <p>只读挂载：</p>
 
@@ -1061,10 +1064,13 @@ volumes:
   db_data:
 ```
 
-<p>适合：
-- 数据库。
-- 需要长期保存的数据。
-- 不需要直接绑定某个宿主机项目目录的内容。</p>
+<p>适合：</p>
+
+<ul>
+<li>数据库。</li>
+<li>需要长期保存的数据。</li>
+<li>不需要直接绑定某个宿主机项目目录的内容。</li>
+</ul>
 
 ### 6.2 Network
 
@@ -1120,6 +1126,8 @@ services:
       - /dev/ttyACM0:/dev/ttyACM0
 ```
 
+这里映射的是串口字符设备。原生 SocketCAN 的 can0 是网络接口，要在容器所在的网络命名空间确认能否看到它。
+
 <p>注意检查：</p>
 
 ```bash
@@ -1169,8 +1177,11 @@ services:
 ```bash
 echo $ROS_DOMAIN_ID
 echo $RMW_IMPLEMENTATION
-echo $ROS_LOCALHOST_ONLY
+echo "$ROS_AUTOMATIC_DISCOVERY_RANGE"
+echo "$ROS_STATIC_PEERS"
 ```
+
+<p>Jazzy 中 ROS_LOCALHOST_ONLY 已弃用。DDS 的发现范围和指定对端分别核对 ROS_AUTOMATIC_DISCOVERY_RANGE、ROS_STATIC_PEERS，再检查 RMW 自身配置。旧发行版的环境变量应按其文档核对。</p>
 
 <p>如果使用 CycloneDDS：</p>
 
@@ -1256,10 +1267,13 @@ source install/setup.bash
 docker compose ps -a
 ```
 
-<p>判断：
-- Up：运行中。
-- Exited：已经退出。
-- Restarting：反复重启。</p>
+<p>判断：</p>
+
+<ul>
+<li>Up：运行中。</li>
+<li>Exited：已经退出。</li>
+<li>Restarting：反复重启。</li>
+</ul>
 
 ### Step 2：查看日志
 
@@ -1267,12 +1281,15 @@ docker compose ps -a
 docker compose logs --tail=100 robot
 ```
 
-<p>判断：
-- 启动命令错误。
-- 依赖缺失。
-- 配置文件不存在。
-- 权限问题。
-- 应用程序异常退出。</p>
+<p>判断：</p>
+
+<ul>
+<li>启动命令错误。</li>
+<li>依赖缺失。</li>
+<li>配置文件不存在。</li>
+<li>权限问题。</li>
+<li>应用程序异常退出。</li>
+</ul>
 
 ### Step 3：检查最终配置
 
@@ -1280,13 +1297,16 @@ docker compose logs --tail=100 robot
 docker compose config
 ```
 
-<p>检查：
-- image/build。
-- command/entrypoint。
-- environment。
-- volumes。
-- ports。
-- network_mode。</p>
+<p>检查：</p>
+
+<ul>
+<li>image/build。</li>
+<li>command/entrypoint。</li>
+<li>environment。</li>
+<li>volumes。</li>
+<li>ports。</li>
+<li>network_mode。</li>
+</ul>
 
 ### Step 4：进入容器
 
@@ -1526,44 +1546,44 @@ Image
 ### Dockerfile
 
 <ul>
-<li>[ ] 能独立解释 FROM、RUN、WORKDIR、COPY、ENV。</li>
-<li>[ ] 能准确区分 RUN、CMD、ENTRYPOINT。</li>
-<li>[ ] 能解释 ARG 与 ENV 的区别。</li>
-<li>[ ] 能解释 Docker build context。</li>
-<li>[ ] 能解释 Docker layer 和缓存失效。</li>
-<li>[ ] 能编写 .dockerignore。</li>
+<li>能独立解释 FROM、RUN、WORKDIR、COPY、ENV。</li>
+<li>能准确区分 RUN、CMD、ENTRYPOINT。</li>
+<li>能解释 ARG 与 ENV 的区别。</li>
+<li>能解释 Docker build context。</li>
+<li>能解释 Docker layer 和缓存失效。</li>
+<li>能编写 .dockerignore。</li>
 </ul>
 
 ### Docker Compose
 
 <ul>
-<li>[ ] 能独立阅读 compose.yml。</li>
-<li>[ ] 能理解 build 与 image 的区别。</li>
-<li>[ ] 能解释 environment、volumes、ports。</li>
-<li>[ ] 能解释 service name 与 container name。</li>
-<li>[ ] 能使用 docker compose config 检查配置。</li>
-<li>[ ] 能理解容器间网络和数据卷。</li>
+<li>能独立阅读 compose.yml。</li>
+<li>能理解 build 与 image 的区别。</li>
+<li>能解释 environment、volumes、ports。</li>
+<li>能解释 service name 与 container name。</li>
+<li>能使用 docker compose config 检查配置。</li>
+<li>能理解容器间网络和数据卷。</li>
 </ul>
 
 ### Docker CLI
 
 <ul>
-<li>[ ] 能独立构建、拉取、推送镜像。</li>
-<li>[ ] 能创建、停止、删除容器。</li>
-<li>[ ] 能进入容器和查看日志。</li>
-<li>[ ] 能区分 stop、rm、rmi、down。</li>
-<li>[ ] 能检查镜像更新和容器实际使用的版本。</li>
+<li>能独立构建、拉取、推送镜像。</li>
+<li>能创建、停止、删除容器。</li>
+<li>能进入容器和查看日志。</li>
+<li>能区分 stop、rm、rmi、down。</li>
+<li>能检查镜像更新和容器实际使用的版本。</li>
 </ul>
 
 ### 工程实践
 
 <ul>
-<li>[ ] 能独立完成一次 Docker 镜像更新和部署。</li>
-<li>[ ] 能排查容器启动失败。</li>
-<li>[ ] 能排查 Volume 挂载问题。</li>
-<li>[ ] 能排查环境变量问题。</li>
-<li>[ ] 能解释 ROS2 DDS 在 Docker 网络中的发现问题。</li>
-<li>[ ] 能完成源码挂载、colcon build 和程序更新。</li>
+<li>能独立完成一次 Docker 镜像更新和部署。</li>
+<li>能排查容器启动失败。</li>
+<li>能排查 Volume 挂载问题。</li>
+<li>能排查环境变量问题。</li>
+<li>能解释 ROS2 DDS 在 Docker 网络中的发现问题。</li>
+<li>能完成源码挂载、colcon build 和程序更新。</li>
 </ul>
 
 <hr/>

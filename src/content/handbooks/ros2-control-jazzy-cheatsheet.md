@@ -4,7 +4,7 @@ summary: "Jazzy 版本的硬件插件、State/Command Interface、URDF 标签与
 category: "控制与实时"
 date: "2026-12-04"
 order: 6
-readingTime: 17
+readingTime: 16
 shortTitle: "ros2_control 硬件接口"
 spineColor: "#c15f3c"
 ---
@@ -52,7 +52,7 @@ spineColor: "#c15f3c"
 
 ### 补充判据 · ros2_control的核心结构
 
-<h4>5. 位置命令与力矩命令</h4>
+<h4>位置命令与力矩命令</h4>
 
 <ul>
 <li>下发位置时，驱动器通常承担位置跟踪，ROS 侧可能负责轨迹生成。</li>
@@ -153,38 +153,7 @@ shutdown → FINALIZED；unload 由 Controller Manager 移除实例
 <li>恢复通常需修复原因并重启承载进程，再重建全部证据链。</li>
 </ul>
 
-### 工程速查 · 生命周期与启动命令
-
-<table>
-<thead>
-<tr>
-<th>回调/阶段</th>
-<th>检查点</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>on_init</td>
-<td>参数、结构与缓冲分配，调用所用版本要求的父类初始化</td>
-</tr>
-<tr>
-<td>on_configure</td>
-<td>通信配置、身份/模式校验、超时与资源清理路径</td>
-</tr>
-<tr>
-<td>on_activate</td>
-<td>确认反馈有效、初始化本模式命令、验证驱动使能结果</td>
-</tr>
-<tr>
-<td>on_deactivate</td>
-<td>按设备/负载方案完成停止、制动与输出门控</td>
-</tr>
-<tr>
-<td>on_cleanup / on_shutdown</td>
-<td>清理通信和线程，不能由回调名称推断已物理断电</td>
-</tr>
-</tbody>
-</table>
+### 激活首帧与错误路径
 
 <p>位置模式首帧使用有效实测位置，不盲目清零；检查 NaN、单位/符号、状态年龄和命令变化率。Inactive 可读状态，Jazzy 硬件 write/命令输出仍需要插件门控，不能当作 EtherCAT Safe-Op 的自动映射。</p>
 
@@ -251,7 +220,7 @@ controller command interfaces
 
 <p>最新值控制目标通常使用单槽 latest-value box；如果每条离散命令都不可丢，改用有界队列，并定义容量、满队列策略和时限。通信线程只有实际发送成功后才能更新 <code>last_tx_at</code>。</p>
 
-## 四个 timeout，各有主人
+## 四类主机超时与驱动 watchdog
 
 <table>
 <thead><tr><th>超时</th><th>测量</th><th>责任层</th><th>典型处理</th></tr></thead>
@@ -349,7 +318,7 @@ controller command interfaces
 
 ### 补充判据 · 控制频率、广播器与实时性
 
-<h4>2. <code>joint_state_broadcaster</code></h4>
+<h4><code>joint_state_broadcaster</code></h4>
 
 <p>它在自己的 <code>update()</code> 阶段读取状态、准备发布交接；实际 ROS 发布可由实时发布工具的非实时线程完成。</p>
 
@@ -378,7 +347,7 @@ controller command interfaces
 
 <details>
 
-<summary>自查：这里如果说不清，就提问</summary>
+<summary>快照与故障检查清单</summary>
 
 <ul>
 <li>为什么通信线程、read、state interfaces、update、command interfaces、write 不能省略任何一层？</li>

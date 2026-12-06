@@ -4,7 +4,7 @@ summary: "EtherCAT 状态机（INIT/PREOP/SAFEOP/OP）、PDO/SDO 映射与 IgH �
 category: "现场总线与驱动"
 date: "2026-12-04"
 order: 9
-readingTime: 14
+readingTime: 13
 shortTitle: "EtherCAT 与 IgH"
 spineColor: "#4a6b82"
 ---
@@ -140,34 +140,7 @@ Input bytes:  27 00 20 03 00 00 → Statusword=0x0027, actual=800
 
 <p>示例里的 1000 和 800 是映射对象解码出的原始位置值，不能直接读作角度。以反馈帧为例，27 00 解出状态字 0x0027，20 03 00 00 解出原始位置 0x00000320，即十进制 800。该偏移只适用于图示映射；换一台设备时先看其实际 PDO 布局。先看 mapping 再解释字节；CoE 多字节过程数据通常低字节在前。对象单位、符号和缩放以驱动手册/配置为准。</p>
 
-### 工程速查 · 状态与映射
-
-<table>
-<thead>
-<tr>
-<th>状态</th>
-<th>工作中检查什么</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>INIT</td>
-<td>基础寄存器、SII 身份与拓扑；邮箱未就绪</td>
-</tr>
-<tr>
-<td>PRE-OP</td>
-<td>邮箱通信；按设备允许项配置 CoE 对象与 PDO</td>
-</tr>
-<tr>
-<td>SAFE-OP</td>
-<td>输入过程数据可用，输出行为由设备配置决定</td>
-</tr>
-<tr>
-<td>OP</td>
-<td>正常过程数据输出；不等于驱动器已使能</td>
-</tr>
-</tbody>
-</table>
+### 地址映射与交接通道
 
 <p>FMMU 管逻辑地址映射；SyncManager 管 EtherCAT 与设备应用侧的数据交接。CoE 常见 0x1600/0x1A00 为 PDO mapping，0x1C12/0x1C13 为 PDO assignment。是否支持动态修改、修改顺序和允许状态，查 ESI 与设备手册。</p>
 
@@ -317,7 +290,7 @@ Input bytes:  27 00 20 03 00 00 → Statusword=0x0027, actual=800
 
 <details>
 
-<summary>自查：这里如果说不清，就提问</summary>
+<summary>用现场记录核对的五个问题</summary>
 
 <ul>
 <li>ESM OP、CiA 402 Operation enabled、hardware ACTIVE 的差别？</li>
@@ -329,7 +302,7 @@ Input bytes:  27 00 20 03 00 00 → Statusword=0x0027, actual=800
 
 </details>
 
-### 工程速查 · 排查顺序
+### 如何解释上述只读观察
 
 <p>适用范围：以下判据用于核对主站与从站的协议状态。实际驱动器的映射与同步参数应对照 ESI 和设备手册确认。</p>
 

@@ -4,7 +4,7 @@ summary: "覆盖 Python Launch 动作、参数传递、命名空间重映射、�
 category: "通信与调度"
 date: "2026-12-04"
 order: 3
-readingTime: 5
+readingTime: 6
 shortTitle: "ROS2 Launch"
 spineColor: "#2b7a6c"
 ---
@@ -208,8 +208,8 @@ IncludeLaunchDescription(
 ```python
 from launch.actions import SetEnvironmentVariable
 
-SetEnvironmentVariable("RMW_IMPLEMENTATION", "rmw_cyclonedds_cpp"),
-SetEnvironmentVariable("CYCLONEDDS_URI", "file:///config/local.xml"),
+SetEnvironmentVariable("RMW_IMPLEMENTATION", "rmw_cyclonedds_cpp")
+SetEnvironmentVariable("CYCLONEDDS_URI", "file:///config/local.xml")
 ```
 
 ## 11. 生命周期事件响应
@@ -218,7 +218,6 @@ SetEnvironmentVariable("CYCLONEDDS_URI", "file:///config/local.xml"),
 
 ```python
 from launch_ros.event_handlers import OnStateTransition
-import lifecycle_msgs.msg
 
 RegisterEventHandler(
     OnStateTransition(
@@ -229,12 +228,18 @@ RegisterEventHandler(
 )
 ```
 
-## 12. 通配符重映射
+## 12. 给一组话题加前缀
+
+若驱动创建的是相对名，放到命名空间后会统一解析。已有驱动若使用绝对话题名，则在启动该驱动的 Node 动作中逐条列出映射。下面给出两个目标端点，便于用 ros2 node info 核对。
 
 ```python
-# 单个 * 匹配一个路径分段，如 /camera/image → /head/camera/image
-remappings=[("/camera/*", "/head/camera/\\1")]
+remappings = [
+    ("/camera/image", "/head/camera/image"),
+    ("/camera/info", "/head/camera/info"),
+]
 ```
+
+Jazzy 的 rcl 参数解析器对匹配侧的星号返回未实现错误。[Jazzy 实现 · 话题匹配规则](https://github.com/ros2/rcl/blob/jazzy/rcl/src/rcl/arguments.c#L1194-L1226)
 
 ## 13. 加载参数文件到 node namespace
 

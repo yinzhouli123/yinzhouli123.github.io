@@ -63,7 +63,7 @@ test_core:
   script: ["ctest --test-dir build --output-on-failure"]
 ```
 
-<p>顺着示例读一次文件流。build_core 在自己的工作目录生成 build/，artifacts.paths 让 Runner 把该目录作为这个 job 的产物上传。test_core 在自己的执行环境中启动；示例中的 needs 指向 build_core，按该写法会下载它的产物，ctest 才能在 build/ 下查找测试。若删去产物声明，依赖关系仍可满足，但目录没有通过这条路径交付。构建目录还要能在测试环境复用，尤其要核对工具、路径和二进制架构。</p>
+<p>顺着示例读一次文件流。build_core 在自己的工作目录生成 build/，artifacts.paths 让 Runner 把该目录作为这个 job 的产物上传。test_core 在自己的执行环境中启动；示例中的 needs 指向 build_core，按该写法会下载它的产物，ctest 才能在 build/ 下查找测试。若删去产物声明，依赖关系仍可满足，但目录没有通过这条路径交付。若给该条 needs 设 artifacts: false，Runner 会等待依赖但跳过下载；应同时核对产物保留期限。构建目录还要能在测试环境复用，尤其要核对工具、路径和二进制架构。</p>
 
 ## 架构名称对照
 
@@ -106,7 +106,7 @@ readelf -l PATH_TO_BINARY | grep interpreter  # 动态链接 ELF 的加载器路
 
 ## 多架构镜像与模拟执行
 
-<p>同一标签可关联多个平台的 manifest。拉取镜像时，客户端按平台选择具体镜像；若标签只包含 amd64 版本，在 arm64 宿主上强制选择该版本还需要可用的模拟执行支持。平台选择本身不会将已有二进制重新编译成另一种架构。</p>
+<p>同一标签可关联多个平台的 manifest。用 docker buildx imagetools inspect IMAGE 查看远端标签列出的平台，再用本地 image inspect 核对拉取结果。拉取镜像时，客户端按平台选择具体镜像；若标签只包含 amd64 版本，在 arm64 宿主上强制选择该版本还需要可用的模拟执行支持。平台选择本身不会将已有二进制重新编译成另一种架构。</p>
 
 ## 交叉编译的角色
 

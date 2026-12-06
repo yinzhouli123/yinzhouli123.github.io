@@ -34,7 +34,7 @@ rmw_zenoh_cpp
 <p><strong>网络 / 对端 / 数据接收</strong>
 发现、端点匹配、数据传输、QoS 兼容</p>
 
-<p>注意：上图是帮助理解的逻辑分层，并不表示每条消息都必须经过一个独立的网络跳点。具体通信可能走本机共享内存、进程内优化或网络传输等路径，取决于实现和配置。</p>
+<p>以上按逻辑职责排列，并不表示每条消息都必须经过一个独立的网络跳点。具体通信可能走本机共享内存、进程内优化或网络传输等路径，取决于实现和配置。</p>
 
 ## 通信实体与职责
 
@@ -130,7 +130,7 @@ rmw_zenoh_cpp
 
 ## 三、DDS、Participant、RTPS 与发现机制
 
-## 1. DDS 的几个核心对象
+### 1. DDS 的几个核心对象
 
 <table>
 <thead>
@@ -169,7 +169,7 @@ rmw_zenoh_cpp
 
 <p><strong>ROS2 Node 和 DDS Participant 不是一对一的固定关系。</strong> 具体如何映射取决于 ROS2、RMW 实现和配置。</p>
 
-## 2. 为什么节点能发现，却收不到消息？
+### 2. 为什么节点能发现，却收不到消息？
 
 <p><strong>模拟排障：控制器输入话题</strong>　在此模拟场景中，遥控端发布 /cmd_vel，已激活的控制器订阅 /diff_drive_controller/cmd_vel。后一个话题有一个订阅端、零个发布端。先核对完整名称、重映射和类型，再查看 offered/requested QoS。另一个终端能 echo 到 /cmd_vel，只证明那个终端收到了样本。</p>
 
@@ -186,7 +186,7 @@ rmw_zenoh_cpp
 
 ### 补充判据 · 消息传输、QoS 与数据时间
 
-<h4>3. 三种时间不要混淆</h4>
+<h4>三种时间不要混淆</h4>
 
 <table>
 <thead>
@@ -217,7 +217,7 @@ rmw_zenoh_cpp
 
 <hr/>
 
-## 3. 多机通信要检查什么？
+### 3. 多机通信要检查什么？
 
 <table>
 <thead>
@@ -278,7 +278,7 @@ ros2 multicast receive
 
 <p>QoS（Quality of Service）决定通信的某些交付、历史数据和状态约束。选型时分别核对策略含义、端点兼容性与缓存或时延代价。</p>
 
-## 1. 五项核心策略
+### 1. 五项核心策略
 
 <p><strong>Reliability：可靠性</strong></p>
 
@@ -322,7 +322,7 @@ ros2 multicast receive
 
 <p>它们可以提供状态信息，停车与业务恢复由应用逻辑负责。</p>
 
-## 2. QoS 兼容性：必须会判断
+### 2. QoS 兼容性：必须会判断
 
 <p>判断兼容性要从订阅者提出的要求出发：写端提供的服务必须满足读端所要求的保证。读者允许丢包时，可以接收可靠写端提供的数据；读者要求可靠传输时，best effort 写端无法提供这一保证。因此两个方向互换，结果可能不同。以下表格只判断所列策略。</p>
 
@@ -396,7 +396,7 @@ ros2 multicast receive
 
 <p>实际判断应以 ROS2 当前版本支持的 QoS 兼容规则为准；其他策略也可能影响端点是否匹配。</p>
 
-## 3. Deadline、Liveliness 与安全停车
+### 3. Deadline、Liveliness 与安全停车
 
 <p>假设 <code>/cmd_vel</code> 在 0.5 秒内没有新消息：</p>
 
@@ -414,7 +414,7 @@ ros2 multicast receive
 
 <p>这一部分的目标是：看到配置项时，能判断它改变的是哪一层。</p>
 
-## 1. 常见通信路径
+### 1. 常见通信路径
 
 <table>
 <thead>
@@ -451,7 +451,7 @@ echo "$RMW_IMPLEMENTATION"
 
 <p>如果环境变量没有显式设置，ROS2 也可能使用安装环境中的默认实现。切换 RMW 通常需要确保对应实现已经安装，并在启动节点前设置好环境。</p>
 
-## 2. 什么情况下考虑 Zenoh？
+### 2. 什么情况下考虑 Zenoh？
 
 <p>当机器人部署涉及跨网段、多站点、复杂网络拓扑或需要集中管理通信路径时，可以评估 Zenoh 的路由能力和部署方式。</p>
 
@@ -489,7 +489,7 @@ echo "$RMW_IMPLEMENTATION"
 <li><code>estop_active=false</code>，不代表所有其他安全保护都已解除。</li>
 </ul>
 
-<p>之前的模拟案例中，最终发现了两个独立问题：</p>
+<p>设一个底盘同时遇到以下两个问题，逐层判断该从哪里恢复：</p>
 
 <ol>
 <li>遥控节点与控制器输入在话题名和消息类型上不匹配。</li>
@@ -502,7 +502,7 @@ echo "$RMW_IMPLEMENTATION"
 
 ## 七、常用命令速查表
 
-## 1. ROS2 通信观察
+### 1. ROS2 通信观察
 
 <table>
 <thead>
@@ -551,7 +551,7 @@ echo "$RMW_IMPLEMENTATION"
 </tbody>
 </table>
 
-## 2. 环境和网络
+### 2. 环境和网络
 
 ```bash
 echo "$ROS_DISTRO"
@@ -559,12 +559,12 @@ echo "$ROS_DOMAIN_ID"
 echo "$RMW_IMPLEMENTATION"
 ip addr
 ip route
-ping <对端IP>
+ping -c 4 <对端IP>
 ```
 
 <p><code>ping</code> 主要测试 IP 层的 ICMP 可达性，不等于 ROS2 通信成功。</p>
 
-## 3. ros2_control 排查
+### 3. ros2_control 排查
 
 ```bash
 ros2 control list_controllers

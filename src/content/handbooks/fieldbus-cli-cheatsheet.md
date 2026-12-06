@@ -33,7 +33,7 @@ spineColor: "#4a6b82"
 <tr><td>写 CoE SDO</td><td><code>ethercat download -p N -t TYPE INDEX SUB VALUE</code></td><td><strong>写设备</strong></td></tr>
 <tr><td>请求 ESM 状态</td><td><code>ethercat states -p N OP</code></td><td><strong>改状态</strong></td></tr>
 <tr><td>重新扫描总线</td><td><code>ethercat rescan</code></td><td><strong>改主站运行状态</strong></td></tr>
-<tr><td>写寄存器/SII</td><td><code>reg_write</code> / <code>sii_write</code></td><td><strong>高风险</strong></td></tr>
+<tr><td>写寄存器/SII</td><td><code>ethercat reg_write</code> / <code>ethercat sii_write</code></td><td><strong>高风险</strong></td></tr>
 </tbody>
 </table>
 
@@ -67,15 +67,12 @@ spineColor: "#4a6b82"
 面对“轴状态不更新”，先明确承载这条反馈的总线。SocketCAN 上观察到某个 CAN-ID 后，要结合节点配置与 PDO 映射解释载荷；在 IgH 系统上则核对从站位置、过程数据映射和 domain 状态。两条路径最终都要落到同一问题：应用读到的字段，是否来自预期轴的本次有效反馈？
 
 <ol>
-<li>IgH 工具边界：<code>master</code>、<code>slaves</code>、从站选择。</li>
-<li>过程数据诊断：<code>config</code>、<code>domains</code>、<code>pdos</code>、WKC。</li>
-<li>CoE 访问：<code>sdos</code>、<code>upload</code>、<code>download</code> 与数据类型。</li>
-<li>低层与危险命令：CRC、register、SII、states、rescan。</li>
-<li>SocketCAN 接口配置与统计。</li>
-<li><code>candump</code> 时间戳、过滤、错误帧与日志。</li>
-<li><code>cansend</code>、<code>canplayer</code>、<code>cangen</code>，先在 <code>vcan</code> 练习。</li>
-<li>把原始 CAN 帧重新解释为 CANopen NMT、heartbeat、PDO 和 SDO。</li>
+<li>确认轴的身份与物理位置，记录对应的 SocketCAN 接口与 Node-ID，或 IgH 主站与环位置。</li>
+<li>在 SocketCAN 上核对接口状态、错误计数与反馈 CAN-ID；在 IgH 上核对从站状态、映射与 domain 的实际及期望 WKC。</li>
+<li>用该轴的当前映射解码一次反馈，检查采样或接收时刻，再和应用读到的值对照。由此确定从哪一层开始没有新数据。</li>
 </ol>
+
+<p>要练习发帧或回放，先把工具指向虚拟接口 vcan；以上线上诊断从只读观察开始。</p>
 
 <p>依据：IgH EtherCAT Master 1.6 文档 [1]；linux-can/can-utils [3]；Linux Kernel SocketCAN 文档 [2]。</p>
 

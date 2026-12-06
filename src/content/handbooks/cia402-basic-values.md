@@ -15,7 +15,7 @@ spineColor: "#4a6b82"
 
 <p class="goal">这是一张工作速查表，不是一次性背诵任务。基本值来自 controlword 的状态机位；实际项目仍以驱动器手册为准。</p>
 
-## 两个连续对象
+## 两个相邻对象
 
 <table>
 <thead><tr><th>对象</th><th>方向</th><th>用途</th></tr></thead>

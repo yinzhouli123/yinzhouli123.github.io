@@ -186,7 +186,7 @@ PathJoinSubstitution([FindPackageShare("example_robot_description"), "urdf", "ex
 </tr>
 <tr>
 <td>URDF/xacro</td>
-<td><code>FindPackageShare + "/urdf/..."</code></td>
+<td><code>PathJoinSubstitution([FindPackageShare(...), "urdf", ...])</code></td>
 <td><code>share/example_robot_description/urdf/example_master.xacro</code></td>
 </tr>
 <tr>
@@ -215,20 +215,13 @@ std::ifstream ifs("config/example_config.conf");
 
 ## DDS、QoS 与同机通信
 
-<p>
-<strong>Cyclone DDS是 ROS2 的通信中间件——负责 ROS 节点之间的消息传递（topic 发布/订阅、service 调用等）。</strong>
-- rclcpp / rclpy：C++ / Python 客户端库；rcl 是它们下方的公共 C 层
-- rmw(ROS Middleware API): 抽象层
-- CycloneDDS/FastDDS/Connext: 具体实现</p>
+rclcpp 与 rclpy 是客户端库，经 rcl 和 RMW 接口连接具体中间件。Cyclone DDS 是可选的 DDS 实现；安装对应 RMW 后，可在启动节点的 shell 中选择它。
 
-```
+```bash
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 ```
 
-<p><strong>DDS序列化</strong>
-ROS2 / DDS 里序列化的意思是：把内存里的消息结构体变成网络传输的字节流，对面收到再还原回来。
-发布节点-&gt; 序列化 -&gt; 字节流 -&gt; 反序列化 -&gt; 消息对象
-排查开销时分别观察序列化、缓冲区复制和传输；静态类型支持与动态类型支持的执行路径可能不同。</p>
+消息经过需要序列化的传输路径时，发送端将消息编码为字节流，接收端再解码。排查同机传输的开销，要区分序列化、内存复制以及实际传输路径。
 
 <p>消息布局与类型扩展规则不能单独保证 memcpy 或零拷贝，需核对 RMW/DDS 版本、类型支持、共享内存与 loaned-message 路径。</p>
 

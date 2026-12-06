@@ -4,7 +4,7 @@ summary: "SocketCAN 接口配置、NMT/PDO/SDO 报文结构与 candump/cansend �
 category: "现场总线与驱动"
 date: "2026-12-04"
 order: 10
-readingTime: 17
+readingTime: 16
 shortTitle: "CANopen 与 can-utils"
 spineColor: "#4a6b82"
 ---
@@ -147,54 +147,9 @@ Reset communication 82 → 重置通信部分并重新初始化
 
 <p>CANopen CiA 301 管通信与对象字典；CiA 402 管驱动器状态与运行模式。NMT Operational 不等于电机 Operation Enabled。</p>
 
-<p>以下是经典 CANopen 预定义连接集，n 为 Node-ID；设备可能重配 PDO/SDO 的 COB-ID，实际查 EDS 与对象字典。</p>
+<p>下列数值属于经典 CANopen 预定义连接集；设备可能重配 PDO/SDO 的 COB-ID，实际查 EDS 与对象字典。</p>
 
-<table>
-<thead>
-<tr>
-<th>功能</th>
-<th>CAN-ID</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>NMT</td>
-<td>0x000</td>
-</tr>
-<tr>
-<td>SYNC</td>
-<td>0x080</td>
-</tr>
-<tr>
-<td>Emergency</td>
-<td>0x080+n</td>
-</tr>
-<tr>
-<td>TPDO1 / RPDO1</td>
-<td>0x180+n / 0x200+n</td>
-</tr>
-<tr>
-<td>TPDO2 / RPDO2</td>
-<td>0x280+n / 0x300+n</td>
-</tr>
-<tr>
-<td>TPDO3 / RPDO3</td>
-<td>0x380+n / 0x400+n</td>
-</tr>
-<tr>
-<td>TPDO4 / RPDO4</td>
-<td>0x480+n / 0x500+n</td>
-</tr>
-<tr>
-<td>SDO 服务端响应 / 客户端请求</td>
-<td>0x580+n / 0x600+n</td>
-</tr>
-<tr>
-<td>Heartbeat</td>
-<td>0x700+n</td>
-</tr>
-</tbody>
-</table>
+在默认连接集中，第 2、3、4 组 TPDO 的基值分别为 0x280、0x380、0x480，对应 RPDO 为 0x300、0x400、0x500；每个基值再加节点编号。其余常用标识符见上面的节点 3 对照表。
 
 <p>对象以 Index/Sub-index 寻址。常查：0x1001 错误寄存器、0x1017 心跳周期、0x1018 身份；0x1400/0x1600 起为 RPDO 通信/映射，0x1800/0x1A00 起为 TPDO 通信/映射。具体访问权限、映射能力与可改状态以设备手册为准。</p>
 
@@ -258,14 +213,14 @@ Quick stop 请求/条件可进入 Quick stop active；路径以设备与选项�
 <table>
 <thead><tr><th>CiA 402 状态</th><th>驱动器含义</th><th>Statusword 识别</th></tr></thead>
 <tbody>
-<tr><td>Not ready to switch on</td><td>驱动仍在初始化</td><td><code>(sw &amp; 004F) == 0000</code></td></tr>
-<tr><td>Switch on disabled</td><td>功率级未使能；可开始标准使能序列</td><td><code>(sw &amp; 004F) == 0040</code></td></tr>
-<tr><td>Ready to switch on</td><td>准备合闸</td><td><code>(sw &amp; 006F) == 0021</code></td></tr>
-<tr><td>Switched on</td><td>已合闸但尚未允许运动操作</td><td><code>(sw &amp; 006F) == 0023</code></td></tr>
-<tr><td>Operation enabled</td><td>功率与运动操作已允许</td><td><code>(sw &amp; 006F) == 0027</code></td></tr>
-<tr><td>Quick stop active</td><td>按配置执行快速停止</td><td><code>(sw &amp; 006F) == 0007</code></td></tr>
-<tr><td>Fault reaction active</td><td>正在执行故障反应</td><td><code>(sw &amp; 004F) == 000F</code></td></tr>
-<tr><td>Fault</td><td>故障锁存，等待诊断/允许的 reset</td><td><code>(sw &amp; 004F) == 0008</code></td></tr>
+<tr><td>Not ready to switch on</td><td>驱动仍在初始化</td><td><code>(sw &amp; 0x004F) == 0000</code></td></tr>
+<tr><td>Switch on disabled</td><td>功率级未使能；可开始标准使能序列</td><td><code>(sw &amp; 0x004F) == 0x0040</code></td></tr>
+<tr><td>Ready to switch on</td><td>准备合闸</td><td><code>(sw &amp; 0x006F) == 0x0021</code></td></tr>
+<tr><td>Switched on</td><td>已合闸但尚未允许运动操作</td><td><code>(sw &amp; 0x006F) == 0x0023</code></td></tr>
+<tr><td>Operation enabled</td><td>功率与运动操作已允许</td><td><code>(sw &amp; 0x006F) == 0x0027</code></td></tr>
+<tr><td>Quick stop active</td><td>按配置执行快速停止</td><td><code>(sw &amp; 0x006F) == 0007</code></td></tr>
+<tr><td>Fault reaction active</td><td>正在执行故障反应</td><td><code>(sw &amp; 0x004F) == 000F</code></td></tr>
+<tr><td>Fault</td><td>故障锁存，等待诊断/允许的 reset</td><td><code>(sw &amp; 0x004F) == 0008</code></td></tr>
 </tbody>
 </table>
 
@@ -363,7 +318,7 @@ Quick stop 请求/条件可进入 Quick stop active；路径以设备与选项�
 
 <details>
 
-<summary>自查：这里如果说不清，就提问</summary>
+<summary>现场抓包核对</summary>
 
 <ul>
 <li>为什么 NMT Operational 与 CiA 402 Operation enabled 是两套状态？</li>
