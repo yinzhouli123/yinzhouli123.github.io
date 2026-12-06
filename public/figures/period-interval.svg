@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -14 616 246" style="display:block;width:100%;height:auto" role="img" aria-label="实际周期 measured_period 量的是相邻两轮起点间隔，执行耗时量的是本轮起点到终点。">
+  <title>周期与耗时从哪里量起</title>
+  <text x="24.0" y="28.0" text-anchor="start" font-family='"Virgil", "Comic Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif' font-size="18.0" font-weight="700" fill="#1e242b">实际周期与单轮执行耗时的测量边界</text>
+  <rect x="372.0" y="95.0" width="156.0" height="20.0" rx="8.0" fill="#e7e1d4" opacity="0.52"/>
+  <path d="M 379.9 97.5 Q 376.9 99.8 374.6 102.5" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 388.7 97.3 Q 381.8 104.4 374.4 111.0" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 396.3 97.1 Q 389.5 104.7 381.2 112.0" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 405.3 97.0 Q 397.1 104.4 390.4 112.1" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 414.0 96.9 Q 405.8 104.3 398.8 112.7" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 422.7 97.7 Q 413.8 104.4 406.9 112.8" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 430.1 97.8 Q 423.9 104.9 416.1 112.9" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 439.3 97.7 Q 430.7 104.9 423.7 112.8" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 447.9 97.3 Q 440.1 105.8 432.5 113.0" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 456.5 97.7 Q 448.8 105.3 440.9 111.9" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 464.6 97.9 Q 456.6 105.5 449.8 112.5" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 473.0 97.9 Q 465.8 104.8 458.0 112.7" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 481.3 97.9 Q 473.6 105.2 467.1 112.7" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 490.3 97.8 Q 481.8 104.7 475.2 111.9" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 498.2 97.7 Q 490.4 105.6 483.7 112.1" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 506.9 96.9 Q 499.0 105.1 492.3 113.0" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 516.2 97.4 Q 508.1 104.2 501.1 112.8" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 523.7 97.0 Q 516.1 105.7 508.7 113.0" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 525.6 104.9 Q 522.4 108.4 517.9 112.8" fill="none" stroke="#1e242b" stroke-width="1.2" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 377.1 95.4 Q 449.5 93.7 523.4 95.2 Q 528.5 94.7 528.6 100.7 Q 527.6 104.6 527.9 109.3 Q 528.6 114.4 522.4 115.1 Q 450.4 115.8 377.0 115.5 Q 371.4 115.4 371.7 110.5 Q 373.0 104.2 372.6 100.1 Q 372.4 94.8 377.1 95.2" fill="none" stroke="#1e242b" stroke-width="1.60" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 376.8 94.7 Q 450.2 94.1 523.4 95.1 Q 528.4 95.1 528.3 99.9 Q 527.5 104.8 527.8 109.8 Q 528.0 114.8 523.2 115.0 Q 450.1 115.3 376.5 115.4 Q 371.7 114.8 371.9 110.4 Q 372.5 105.6 371.6 100.4 Q 372.2 94.6 377.0 95.5" fill="none" stroke="#1e242b" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 47.1 105.2 Q 319.6 102.5 591.9 105.2" fill="none" stroke="#1e242b" stroke-width="1.90" stroke-linecap="round"/>
+  <path d="M 47.2 104.1 Q 321.5 104.1 592.3 104.9" fill="none" stroke="#1e242b" stroke-width="1.37" stroke-linecap="round"/>
+  <path d="M 592.1 105.2 Q 587.0 107.7 581.9 109.8" fill="none" stroke="#1e242b" stroke-width="1.90" stroke-linecap="round"/>
+  <path d="M 592.2 104.8 Q 586.7 103.1 581.9 100.5" fill="none" stroke="#1e242b" stroke-width="1.90" stroke-linecap="round"/>
+  <ellipse cx="96.0" cy="105.0" rx="6.0" ry="6.0" fill="#2b7a6c"/>
+  <path d="M 101.6 105.4 Q 101.6 105.4 101.7 106.3 Q 101.8 107.2 101.1 108.2 Q 100.4 109.3 99.5 110.1 Q 98.5 111.0 97.2 111.0 Q 95.8 111.0 94.6 110.6 Q 93.4 110.2 92.5 109.9 Q 91.6 109.6 90.9 108.4 Q 90.3 107.1 90.4 106.2 Q 90.5 105.3 90.4 103.8 Q 90.4 102.3 91.0 101.4 Q 91.7 100.5 92.8 100.1 Q 93.9 99.8 94.9 99.4 Q 96.0 99.0 96.9 99.0 Q 97.9 99.0 99.0 100.1 Q 100.1 101.1 100.6 101.7 Q 101.2 102.2 101.5 103.5" fill="none" stroke="#2b7a6c" stroke-width="1.50" stroke-linecap="round"/>
+  <path d="M 101.9 106.1 Q 101.9 106.1 101.6 107.1 Q 101.3 108.0 100.3 108.8 Q 99.3 109.6 98.5 110.2 Q 97.7 110.7 96.6 110.8 Q 95.4 110.9 94.2 110.5 Q 92.9 110.1 92.1 109.3 Q 91.3 108.6 90.7 107.4 Q 90.1 106.3 90.2 105.3 Q 90.3 104.4 90.5 103.2 Q 90.7 101.9 91.4 101.1 Q 92.1 100.4 93.4 99.9 Q 94.8 99.4 95.8 99.2 Q 96.9 98.9 97.9 99.4 Q 98.8 99.8 99.7 100.6 Q 100.6 101.3 101.3 102.4 Q 102.0 103.4 101.9 104.6" fill="none" stroke="#2b7a6c" stroke-width="1.05" stroke-linecap="round"/>
+  <text x="96.0" y="68.0" text-anchor="middle" font-family='"Virgil", "Comic Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif' font-size="14.0" font-weight="600" fill="#1e242b">上轮起点</text>
+  <text x="96.0" y="87.0" text-anchor="middle" font-family='"JetBrains Mono", "SF Mono", Menlo, monospace' font-size="13.0" font-weight="500" fill="#68707a">sₖ₋₁</text>
+  <ellipse cx="372.0" cy="105.0" rx="6.0" ry="6.0" fill="#2b7a6c"/>
+  <path d="M 378.2 105.5 Q 378.2 105.5 377.7 106.3 Q 377.2 107.1 376.9 108.3 Q 376.6 109.5 375.5 110.3 Q 374.3 111.0 373.2 110.8 Q 372.2 110.6 370.7 110.6 Q 369.3 110.5 368.7 110.0 Q 368.1 109.4 367.3 108.5 Q 366.5 107.6 366.5 106.3 Q 366.4 104.9 366.2 103.6 Q 366.1 102.3 366.9 101.4 Q 367.8 100.5 369.0 99.8 Q 370.2 99.0 371.2 98.8 Q 372.2 98.7 373.0 98.9 Q 373.8 99.1 374.9 100.0 Q 376.0 100.8 376.6 102.0 Q 377.2 103.2 377.6 104.1" fill="none" stroke="#2b7a6c" stroke-width="1.50" stroke-linecap="round"/>
+  <path d="M 377.9 105.8 Q 377.9 105.8 377.6 106.9 Q 377.3 108.0 376.6 109.0 Q 375.9 110.1 374.8 110.4 Q 373.7 110.8 372.6 111.0 Q 371.4 111.1 370.1 110.6 Q 368.8 110.2 368.0 109.3 Q 367.3 108.5 366.8 107.3 Q 366.4 106.1 366.1 105.2 Q 365.8 104.3 366.3 103.0 Q 366.8 101.8 367.4 101.0 Q 368.1 100.3 369.2 99.7 Q 370.3 99.1 371.5 99.1 Q 372.8 99.1 374.0 99.7 Q 375.3 100.2 376.1 100.7 Q 376.9 101.3 377.3 102.4 Q 377.6 103.4 377.9 104.7" fill="none" stroke="#2b7a6c" stroke-width="1.05" stroke-linecap="round"/>
+  <text x="372.0" y="68.0" text-anchor="middle" font-family='"Virgil", "Comic Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif' font-size="14.0" font-weight="600" fill="#1e242b">本轮起点</text>
+  <text x="372.0" y="87.0" text-anchor="middle" font-family='"JetBrains Mono", "SF Mono", Menlo, monospace' font-size="13.0" font-weight="500" fill="#68707a">sₖ</text>
+  <ellipse cx="528.0" cy="105.0" rx="6.0" ry="6.0" fill="#b8562b"/>
+  <path d="M 533.9 104.8 Q 533.9 104.8 534.0 106.0 Q 534.0 107.2 533.0 108.4 Q 531.9 109.7 531.2 110.3 Q 530.5 110.9 529.1 111.1 Q 527.7 111.3 526.8 110.8 Q 526.0 110.3 524.9 109.9 Q 523.8 109.6 523.0 108.3 Q 522.1 107.1 521.8 106.3 Q 521.6 105.4 522.1 103.9 Q 522.7 102.5 523.0 101.7 Q 523.3 101.0 524.6 100.3 Q 526.0 99.7 526.8 99.5 Q 527.6 99.4 528.8 99.4 Q 530.0 99.4 531.2 99.9 Q 532.4 100.3 533.1 101.4 Q 533.9 102.4 533.8 103.9" fill="none" stroke="#b8562b" stroke-width="1.50" stroke-linecap="round"/>
+  <path d="M 533.9 105.9 Q 533.9 105.9 533.4 107.1 Q 532.9 108.4 532.2 109.3 Q 531.5 110.2 530.4 110.5 Q 529.3 110.9 528.3 111.0 Q 527.3 111.0 526.1 110.5 Q 524.8 110.0 523.9 109.3 Q 523.0 108.6 522.5 107.4 Q 521.9 106.2 521.9 105.2 Q 521.8 104.3 522.2 103.2 Q 522.5 102.2 523.5 101.1 Q 524.5 100.1 525.4 99.7 Q 526.2 99.3 527.4 99.0 Q 528.6 98.8 529.7 99.3 Q 530.9 99.8 531.9 100.7 Q 532.9 101.6 533.3 102.4 Q 533.7 103.3 533.8 104.7" fill="none" stroke="#b8562b" stroke-width="1.05" stroke-linecap="round"/>
+  <text x="528.0" y="68.0" text-anchor="middle" font-family='"Virgil", "Comic Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif' font-size="14.0" font-weight="600" fill="#b8562b">本轮终点</text>
+  <text x="528.0" y="87.0" text-anchor="middle" font-family='"JetBrains Mono", "SF Mono", Menlo, monospace' font-size="13.0" font-weight="500" fill="#b8562b">eₖ</text>
+  <path d="M 95.9 120.2 Q 96.0 141.6 96.1 162.0" fill="none" stroke="#2b7a6c" stroke-width="1.30" stroke-linecap="round" stroke-dasharray="7 5"/>
+  <path d="M 371.8 120.1 Q 371.9 161.4 371.8 204.1" fill="none" stroke="#68707a" stroke-width="1.30" stroke-linecap="round" stroke-dasharray="7 5"/>
+  <path d="M 527.8 119.7 Q 527.7 161.5 528.1 203.8" fill="none" stroke="#b8562b" stroke-width="1.30" stroke-linecap="round" stroke-dasharray="7 5"/>
+  <path d="M 96.9 151.9 Q 233.9 149.6 370.7 151.3" fill="none" stroke="#2b7a6c" stroke-width="1.70" stroke-linecap="round"/>
+  <path d="M 97.5 151.6 Q 232.8 152.5 369.5 152.2" fill="none" stroke="#2b7a6c" stroke-width="1.22" stroke-linecap="round"/>
+  <path d="M 98.1 152.0 Q 102.3 150.1 107.2 147.9" fill="none" stroke="#2b7a6c" stroke-width="1.70" stroke-linecap="round"/>
+  <path d="M 97.9 151.9 Q 102.6 153.7 107.1 156.4" fill="none" stroke="#2b7a6c" stroke-width="1.70" stroke-linecap="round"/>
+  <path d="M 369.9 152.2 Q 365.3 154.1 359.9 156.7" fill="none" stroke="#2b7a6c" stroke-width="1.70" stroke-linecap="round"/>
+  <path d="M 369.9 152.2 Q 364.6 149.6 359.9 147.5" fill="none" stroke="#2b7a6c" stroke-width="1.70" stroke-linecap="round"/>
+  <rect x="124.0" y="138.0" width="220.0" height="28.0" rx="8.0" fill="#e6f2ef"/>
+  <path d="M 131.3 137.9 Q 233.4 138.8 337.2 137.2 Q 343.9 137.6 344.4 145.6 Q 345.1 153.0 344.5 159.2 Q 344.6 165.9 337.3 165.4 Q 233.1 165.0 130.7 165.2 Q 123.7 166.4 123.3 158.4 Q 125.1 152.8 123.5 145.6 Q 124.0 137.7 131.3 138.3" fill="none" stroke="#2b7a6c" stroke-width="1.40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 131.1 138.1 Q 234.6 137.4 337.4 137.9 Q 344.3 138.1 343.8 145.4 Q 344.1 151.7 344.1 158.6 Q 344.3 166.0 337.3 165.8 Q 234.5 166.0 130.7 165.9 Q 124.2 165.8 124.3 158.7 Q 123.9 151.2 124.1 145.2 Q 124.4 138.1 131.5 138.5" fill="none" stroke="#2b7a6c" stroke-width="1.01" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="234.0" y="155.0" text-anchor="middle" font-family='"JetBrains Mono", "SF Mono", Menlo, monospace' font-size="12.0" font-weight="600" fill="#2b7a6c">measured_period = sₖ − sₖ₋₁</text>
+  <path d="M 374.0 193.4 Q 451.0 194.9 525.5 194.2" fill="none" stroke="#b8562b" stroke-width="1.70" stroke-linecap="round"/>
+  <path d="M 374.1 193.6 Q 449.7 192.7 525.6 193.6" fill="none" stroke="#b8562b" stroke-width="1.22" stroke-linecap="round"/>
+  <path d="M 374.1 193.9 Q 378.9 192.0 383.1 189.8" fill="none" stroke="#b8562b" stroke-width="1.70" stroke-linecap="round"/>
+  <path d="M 374.0 193.9 Q 378.2 195.7 383.0 198.4" fill="none" stroke="#b8562b" stroke-width="1.70" stroke-linecap="round"/>
+  <path d="M 525.9 194.2 Q 521.0 196.6 516.2 198.7" fill="none" stroke="#b8562b" stroke-width="1.70" stroke-linecap="round"/>
+  <path d="M 525.8 194.2 Q 521.3 191.4 515.9 189.3" fill="none" stroke="#b8562b" stroke-width="1.70" stroke-linecap="round"/>
+  <rect x="382.0" y="180.0" width="136.0" height="28.0" rx="8.0" fill="#f5e6dc"/>
+  <path d="M 388.6 180.0 Q 450.3 180.7 510.4 180.4 Q 518.0 179.8 517.3 186.6 Q 517.0 193.4 517.3 200.4 Q 518.2 207.5 511.6 207.5 Q 450.9 209.0 388.5 208.6 Q 381.5 208.2 381.3 200.5 Q 381.8 193.7 381.2 187.0 Q 382.3 179.4 388.3 180.2" fill="none" stroke="#b8562b" stroke-width="1.40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 389.2 179.9 Q 450.2 180.5 510.8 180.3 Q 518.4 180.1 517.7 186.7 Q 518.5 194.2 518.0 201.0 Q 518.1 208.2 510.7 208.1 Q 450.9 208.5 389.3 207.8 Q 381.8 208.0 381.9 200.8 Q 381.4 194.8 381.6 186.7 Q 382.0 180.1 388.9 180.0" fill="none" stroke="#b8562b" stroke-width="1.01" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="450.0" y="197.0" text-anchor="middle" font-family='"JetBrains Mono", "SF Mono", Menlo, monospace' font-size="12.0" font-weight="600" fill="#b8562b">执行耗时 = eₖ − sₖ</text>
+</svg>

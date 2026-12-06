@@ -1,25 +1,25 @@
 ---
-title: "ROS 2 中间件与底盘通信排查"
+title: "ROS2 中间件与底盘通信排查"
 summary: "整理 DDS 发现机制、QoS 兼容性匹配、域隔离与底盘通信断连的逐层诊断顺序。"
 category: "通信与调度"
 date: "2026-12-04"
-order: 2
-readingTime: 18
-shortTitle: "DDS 与 ROS 2 中间件"
+order: 9
+readingTime: 17
+shortTitle: "DDS 与 ROS2 中间件"
 spineColor: "#2b7a6c"
 ---
 
 ## 一、通信与控制的分层
 
-<p>ROS 2 中间件学习最重要的不是背诵某个 API，而是理解：<strong>发现到对方、建立兼容通信、传递数据、执行控制，是不同的环节。一个环节成功，不代表后面的环节也成功。</strong></p>
+<p>ROS2 中间件学习最重要的不是背诵某个 API，而是理解：<strong>发现到对方、建立兼容通信、传递数据、执行控制，是不同的环节。一个环节成功，不代表后面的环节也成功。</strong></p>
 
-<p><strong>应用层：ROS 2 Node</strong>
+<p><strong>应用层：ROS2 Node</strong>
 Publisher / Subscriber / Topic / Message / QoS</p>
 
 <p>rclcpp → rcl</p>
 
 <p><strong>RMW：ROS Middleware Interface</strong>
-把 ROS 2 的通信接口映射到具体中间件实现</p>
+把 ROS2 的通信接口映射到具体中间件实现</p>
 
 <p>具体中间件实现</p>
 
@@ -48,7 +48,7 @@ rmw_zenoh_cpp
 </thead>
 <tbody>
 <tr>
-<td>ROS 2</td>
+<td>ROS2</td>
 <td>机器人软件通信与运行框架</td>
 <td>某一种 DDS 实现</td>
 </tr>
@@ -70,7 +70,7 @@ rmw_zenoh_cpp
 <tr>
 <td>Fast DDS / Cyclone DDS</td>
 <td>DDS 的具体实现</td>
-<td>两个 ROS 2 节点之间必然直接使用的应用 API</td>
+<td>两个 ROS2 节点之间必然直接使用的应用 API</td>
 </tr>
 <tr>
 <td>RTPS</td>
@@ -85,9 +85,9 @@ rmw_zenoh_cpp
 </tbody>
 </table>
 
-<p><strong>核心记忆：</strong> ROS 2 的 Topic 是应用层抽象；RMW 是适配接口；DDS/Zenoh 才是更靠近底层的通信技术路径。</p>
+<p><strong>核心记忆：</strong> ROS2 的 Topic 是应用层抽象；RMW 是适配接口；DDS/Zenoh 才是更靠近底层的通信技术路径。</p>
 
-## 二、ROS 2 通信链路
+## 二、ROS2 通信链路
 
 <p>假设机器人 A 上的相机节点发布 <code>/camera/image</code>，机器人 B 上的感知节点订阅它。</p>
 
@@ -150,11 +150,11 @@ rmw_zenoh_cpp
 </tr>
 <tr>
 <td>DataWriter</td>
-<td>发布数据的一端，对应 ROS 2 Publisher 背后的写入实体</td>
+<td>发布数据的一端，对应 ROS2 Publisher 背后的写入实体</td>
 </tr>
 <tr>
 <td>DataReader</td>
-<td>接收数据的一端，对应 ROS 2 Subscriber 背后的读取实体</td>
+<td>接收数据的一端，对应 ROS2 Subscriber 背后的读取实体</td>
 </tr>
 <tr>
 <td>Discovery</td>
@@ -167,7 +167,7 @@ rmw_zenoh_cpp
 </tbody>
 </table>
 
-<p><strong>ROS 2 Node 和 DDS Participant 不是一对一的固定关系。</strong> 具体如何映射取决于 ROS 2、RMW 实现和配置。</p>
+<p><strong>ROS2 Node 和 DDS Participant 不是一对一的固定关系。</strong> 具体如何映射取决于 ROS2、RMW 实现和配置。</p>
 
 ## 2. 为什么节点能发现，却收不到消息？
 
@@ -272,7 +272,7 @@ ros2 topic list
 ros2 multicast receive
 ```
 
-<p><code>ros2 multicast receive</code> 需要和另一端配合测试发送；具体命令支持与网络行为取决于当前 ROS 2 安装。<code>ros2 doctor --report</code> 可以帮助检查环境，但它不是 DDS 网络可达性的完整证明。</p>
+<p><code>ros2 multicast receive</code> 需要和另一端配合测试发送；具体命令支持与网络行为取决于当前 ROS2 安装。<code>ros2 doctor --report</code> 可以帮助检查环境，但它不是 DDS 网络可达性的完整证明。</p>
 
 ## 四、QoS 策略与端点兼容性
 
@@ -394,7 +394,7 @@ ros2 multicast receive
 </tbody>
 </table>
 
-<p>实际判断应以 ROS 2 当前版本支持的 QoS 兼容规则为准；其他策略也可能影响端点是否匹配。</p>
+<p>实际判断应以 ROS2 当前版本支持的 QoS 兼容规则为准；其他策略也可能影响端点是否匹配。</p>
 
 ## 3. Deadline、Liveliness 与安全停车
 
@@ -427,17 +427,17 @@ ros2 multicast receive
 <tbody>
 <tr>
 <td><code>rmw_fastrtps_cpp</code></td>
-<td>使用 Fast DDS 的 ROS 2 RMW 实现</td>
-<td>ROS 2 应用通过 RMW 使用 Fast DDS</td>
+<td>使用 Fast DDS 的 ROS2 RMW 实现</td>
+<td>ROS2 应用通过 RMW 使用 Fast DDS</td>
 </tr>
 <tr>
 <td><code>rmw_cyclonedds_cpp</code></td>
-<td>使用 Cyclone DDS 的 ROS 2 RMW 实现</td>
+<td>使用 Cyclone DDS 的 ROS2 RMW 实现</td>
 <td>也是 DDS 路径，但实现和配置可能不同</td>
 </tr>
 <tr>
 <td><code>rmw_zenoh_cpp</code></td>
-<td>使用 Zenoh 的 ROS 2 RMW 实现</td>
+<td>使用 Zenoh 的 ROS2 RMW 实现</td>
 <td>不是 DDS 实现；发现和数据通信采用 Zenoh 机制</td>
 </tr>
 </tbody>
@@ -449,7 +449,7 @@ ros2 multicast receive
 echo "$RMW_IMPLEMENTATION"
 ```
 
-<p>如果环境变量没有显式设置，ROS 2 也可能使用安装环境中的默认实现。切换 RMW 通常需要确保对应实现已经安装，并在启动节点前设置好环境。</p>
+<p>如果环境变量没有显式设置，ROS2 也可能使用安装环境中的默认实现。切换 RMW 通常需要确保对应实现已经安装，并在启动节点前设置好环境。</p>
 
 ## 2. 什么情况下考虑 Zenoh？
 
@@ -514,7 +514,7 @@ echo "$RMW_IMPLEMENTATION"
 
 ## 七、常用命令速查表
 
-## 1. ROS 2 通信观察
+## 1. ROS2 通信观察
 
 <table>
 <thead>
@@ -574,7 +574,7 @@ ip route
 ping <对端IP>
 ```
 
-<p><code>ping</code> 主要测试 IP 层的 ICMP 可达性，不等于 ROS 2 通信成功。</p>
+<p><code>ping</code> 主要测试 IP 层的 ICMP 可达性，不等于 ROS2 通信成功。</p>
 
 ## 3. ros2_control 排查
 
@@ -594,11 +594,11 @@ ros2 control list_hardware_interfaces
 <li>驱动器是否使能，以及目标值与实测值是否一致。</li>
 </ul>
 
-<p>这些命令的可用性、参数和输出格式会因 ROS 2 发行版、<code>ros2_control</code> 版本及硬件插件而异。</p>
+<p>这些命令的可用性、参数和输出格式会因 ROS2 发行版、<code>ros2_control</code> 版本及硬件插件而异。</p>
 
 ## 八、分层诊断流程
 
-<p>遇到 ROS 2 通信故障时，不要一开始就改 QoS、换 DDS 或重启所有节点。先确定故障在哪一层。</p>
+<p>遇到 ROS2 通信故障时，不要一开始就改 QoS、换 DDS 或重启所有节点。先确定故障在哪一层。</p>
 
 <p><strong>问题：订阅端没有收到预期数据</strong></p>
 
@@ -653,7 +653,7 @@ ros2 control list_hardware_interfaces
 <td>发现和数据传输可能遇到不同的问题</td>
 </tr>
 <tr>
-<td><code>ping</code> 通 vs. ROS 2 正常</td>
+<td><code>ping</code> 通 vs. ROS2 正常</td>
 <td>ICMP 通不代表多播、UDP 和 DDS 路径正常</td>
 </tr>
 <tr>
@@ -689,4 +689,4 @@ ros2 control list_hardware_interfaces
 
 ## 参考资料
 
-<ol><li><a href="https://github.com/ros2/ros2_documentation/blob/jazzy/source/Concepts/Intermediate/About-Quality-of-Service-Settings.rst">ROS 2 Jazzy · Quality of Service settings</a>　history、depth 及端点兼容性</li><li><a href="https://github.com/ros2/rmw_zenoh/blob/rolling/docs/design.md">rmw_zenoh · Design</a>　基于 Zenoh 的 RMW 实现与发现机制</li></ol>
+<ol><li><a href="https://github.com/ros2/ros2_documentation/blob/jazzy/source/Concepts/Intermediate/About-Quality-of-Service-Settings.rst">ROS2 Jazzy · Quality of Service settings</a>　history、depth 及端点兼容性</li><li><a href="https://github.com/ros2/rmw_zenoh/blob/rolling/docs/design.md">rmw_zenoh · Design</a>　基于 Zenoh 的 RMW 实现与发现机制</li></ol>

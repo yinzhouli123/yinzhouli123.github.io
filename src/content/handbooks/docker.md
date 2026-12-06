@@ -3,7 +3,7 @@ title: "Docker 与 Docker Compose"
 summary: "面向机器人开发环境的镜像分层、设备挂载、宿主机网络与 Compose 多容器编排。"
 category: "构建与部署"
 date: "2026-12-04"
-order: 14
+order: 21
 readingTime: 21
 shortTitle: "Docker 与 Compose"
 spineColor: "#7a6a53"

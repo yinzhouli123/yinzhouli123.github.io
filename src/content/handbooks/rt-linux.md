@@ -3,7 +3,7 @@ title: "实时 Linux 工作速查"
 summary: "PREEMPT_RT 内核、SCHED_FIFO 优先级、CPU 绑核、内存锁定与 cyclictest 抖动实测。"
 category: "控制与实时"
 date: "2026-12-04"
-order: 9
+order: 16
 readingTime: 3
 shortTitle: "实时 Linux 速查"
 spineColor: "#c15f3c"

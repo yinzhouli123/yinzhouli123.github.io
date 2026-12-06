@@ -1,11 +1,11 @@
 ---
-title: "ROS 2 Launch 功能速查"
+title: "ROS2 Launch 功能速查"
 summary: "覆盖 Python Launch 动作、参数传递、命名空间重映射、条件启动与事件钩子。"
 category: "通信与调度"
 date: "2026-12-04"
-order: 4
+order: 11
 readingTime: 5
-shortTitle: "ROS 2 Launch"
+shortTitle: "ROS2 Launch"
 spineColor: "#2b7a6c"
 ---
 
@@ -346,4 +346,4 @@ adb_monitor = Node(
 
 ## 参考资料
 
-<ol><li><a href="https://github.com/ros2/ros2_documentation/blob/jazzy/source/Tutorials/Intermediate/Launch/Launch-Main.rst">ROS 2 Jazzy · Launch tutorials</a>　参数、命名空间、事件处理与多节点启动</li></ol>
+<ol><li><a href="https://github.com/ros2/ros2_documentation/blob/jazzy/source/Tutorials/Intermediate/Launch/Launch-Main.rst">ROS2 Jazzy · Launch tutorials</a>　参数、命名空间、事件处理与多节点启动</li></ol>

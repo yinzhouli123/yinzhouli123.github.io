@@ -1,11 +1,11 @@
 ---
-title: "ROS 2 日常速记"
+title: "ROS2 日常速记"
 summary: "colcon 构建、Overlay/Underlay 环境叠加、常用 CLI 排障与日常开发高频命令速查。"
 category: "通信与调度"
 date: "2026-12-04"
-order: 5
+order: 12
 readingTime: 6
-shortTitle: "ROS 2 工作空间与命令"
+shortTitle: "ROS2 工作空间与命令"
 spineColor: "#2b7a6c"
 ---
 
@@ -213,12 +213,12 @@ std::ifstream ifs("config/example_config.conf");
 //   /opt/ros/example/share/example_driver/  → 碰巧找到（不可靠）
 ```
 
-<p>ROS 2 的进程工作目录取决于启动环境——Container 启动、systemd 拉起、docker 入口，<code>$CWD</code> 都不一样。用 <code>ament_index_cpp</code> 从 install 目录结构反查，和部署位置无关。</p>
+<p>ROS2 的进程工作目录取决于启动环境——Container 启动、systemd 拉起、docker 入口，<code>$CWD</code> 都不一样。用 <code>ament_index_cpp</code> 从 install 目录结构反查，和部署位置无关。</p>
 
 ## DDS、QoS 与同机通信
 
 <p>
-<strong>Cyclone DDS是 ROS 2 的通信中间件——负责 ROS 节点之间的消息传递（topic 发布/订阅、service 调用等）。</strong>
+<strong>Cyclone DDS是 ROS2 的通信中间件——负责 ROS 节点之间的消息传递（topic 发布/订阅、service 调用等）。</strong>
 - rclcpp / rclpy：C++ / Python 客户端库；rcl 是它们下方的公共 C 层
 - rmw(ROS Middleware API): 抽象层
 - CycloneDDS/FastDDS/Connext: 具体实现</p>
@@ -228,7 +228,7 @@ RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 ```
 
 <p><strong>DDS序列化</strong>
-ROS 2 / DDS 里序列化的意思是：把内存里的消息结构体变成网络传输的字节流，对面收到再还原回来。
+ROS2 / DDS 里序列化的意思是：把内存里的消息结构体变成网络传输的字节流，对面收到再还原回来。
 发布节点-&gt; 序列化 -&gt; 字节流 -&gt; 反序列化 -&gt; 消息对象
 DDS 序列化开销：内存拷贝、类型反射、协议膨胀</p>
 
@@ -236,10 +236,10 @@ DDS 序列化开销：内存拷贝、类型反射、协议膨胀</p>
 
 ## iceoryx 与同机通信
 
-<p>iceoryx 是共享内存通信项目，不是 ROS 2 默认中间件。同机 ROS 通信是否经过 UDP、是否复制，取决于 RMW 实现和配置；rclcpp intra-process 是同一进程内的另一条机制，不能与跨进程共享内存混称。使用时核对版本与实际数据路径，不以“同机”推断必然零拷贝。</p>
+<p>iceoryx 是共享内存通信项目，不是 ROS2 默认中间件。同机 ROS 通信是否经过 UDP、是否复制，取决于 RMW 实现和配置；rclcpp intra-process 是同一进程内的另一条机制，不能与跨进程共享内存混称。使用时核对版本与实际数据路径，不以“同机”推断必然零拷贝。</p>
 
-<p>依据：ROS 2 intra-process 设计 [4]。</p>
+<p>依据：ROS2 intra-process 设计 [4]。</p>
 
 ## 参考资料
 
-<ol><li><a href="https://github.com/ros2/ros2_documentation/blob/jazzy/source/Concepts/Intermediate/About-Quality-of-Service-Settings.rst">ROS 2 Jazzy · Quality of Service settings</a>　history、depth 及端点兼容性</li><li><a href="https://github.com/ros2/rclcpp/blob/5259d17ed00d707010d05bfaf2f3ca30fb178267/rclcpp/include/rclcpp/time.hpp">Jazzy Time 固定源码</a></li><li><a href="https://github.com/ros2/rclcpp/blob/5259d17ed00d707010d05bfaf2f3ca30fb178267/rclcpp/include/rclcpp/clock.hpp">Clock 声明</a></li><li><a href="https://design.ros2.org/articles/intraprocess_communications.html">ROS 2 intra-process 设计</a></li></ol>
+<ol><li><a href="https://github.com/ros2/ros2_documentation/blob/jazzy/source/Concepts/Intermediate/About-Quality-of-Service-Settings.rst">ROS2 Jazzy · Quality of Service settings</a>　history、depth 及端点兼容性</li><li><a href="https://github.com/ros2/rclcpp/blob/5259d17ed00d707010d05bfaf2f3ca30fb178267/rclcpp/include/rclcpp/time.hpp">Jazzy Time 固定源码</a></li><li><a href="https://github.com/ros2/rclcpp/blob/5259d17ed00d707010d05bfaf2f3ca30fb178267/rclcpp/include/rclcpp/clock.hpp">Clock 声明</a></li><li><a href="https://design.ros2.org/articles/intraprocess_communications.html">ROS2 intra-process 设计</a></li></ol>

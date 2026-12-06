@@ -3,7 +3,7 @@ title: "GitLab CI、Runner 与跨架构构建"
 summary: "整理 .gitlab-ci.yml 流水线、Runner 执行器配置以及 ARM64/x86 跨架构镜像构建。"
 category: "构建与部署"
 date: "2026-12-04"
-order: 15
+order: 22
 readingTime: 4
 shortTitle: "GitLab CI 与跨架构构建"
 spineColor: "#7a6a53"

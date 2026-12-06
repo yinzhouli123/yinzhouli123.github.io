@@ -3,7 +3,7 @@ title: "EtherCAT 与 SocketCAN 命令行速查"
 summary: "汇集 EtherCAT 主站、ip link、can-utils 等现场联调一线高频命令行操作。"
 category: "现场总线与驱动"
 date: "2026-12-04"
-order: 13
+order: 20
 readingTime: 5
 shortTitle: "现场总线命令行工具"
 spineColor: "#4a6b82"
