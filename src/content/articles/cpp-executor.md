@@ -15,8 +15,8 @@ readingTime: 5
 flowchart LR
     E["消息到达 / 定时器就绪"] --> W["WaitSet 发现就绪实体"]
     W --> G{"Callback Group 允许并发？"}
-    G -->|允许且有空闲线程| C["Executor 线程执行 Callback"]
-    C --> O["OS 调度线程使用 CPU"]
+    G -->|允许且有空闲线程| C["Executor 线程取得执行机会"]
+    C --> O["线程在 CPU 上运行回调"]
 ```
 
 ![A 与 B 的就绪和调度时序](/figures/executor-timing.svg)
@@ -66,15 +66,19 @@ calculate_control(local_state);
 
 ### `try_lock` 与数据新鲜度边界
 
-在实时读取路径中，如果锁正被占用，可以用非阻塞尝试加锁复用上一次有效快照：
+在实时读取路径中，如果锁正被占用，可以尝试加锁。下面假设时间戳来自同一只单调时钟，控制线程独占本地快照，首次采样前 have_sample 为 false。
 
 ```cpp
-std::unique_lock<std::mutex> lock(state_mutex, std::try_to_lock);
-if (lock.owns_lock()) {
-  last_valid_state = shared_state;
+{
+  std::unique_lock<std::mutex> lock(state_mutex, std::try_to_lock);
+  if (lock.owns_lock()) {
+    last_valid_state = shared_state;
+    have_sample = true;
+  }
 }
 // 复用旧快照前必须检查数据年龄
-if (now_ns - last_valid_state.timestamp_ns > max_allowed_age_ns) {
+if (!have_sample || now_ns < last_valid_state.timestamp_ns ||
+    now_ns - last_valid_state.timestamp_ns > max_allowed_age_ns) {
   trigger_safe_stop();
 }
 ```
@@ -84,7 +88,7 @@ if (now_ns - last_valid_state.timestamp_ns > max_allowed_age_ns) {
 
 ### Atomic 与 Release / Acquire 语义
 
-把 `position` 和 `velocity` 拆成两个独立的 `std::atomic<double>` 可以消除单字段的 Data Race，但**无法保证两个字段来自同一时刻的一致快照**。对于发布-订阅标志，标准配对写法为：
+把 `position` 和 `velocity` 拆成两个独立的 `std::atomic<double>` 可以消除单字段的 Data Race，但**无法保证两个字段来自同一时刻的一致快照**。下面只发布一次，发布后写端不再修改 shared_data。对于发布-订阅标志，标准配对写法为：
 
 ```cpp
 // 发布端
@@ -112,7 +116,7 @@ if (ready.load(std::memory_order_acquire)) {
 
 | 死锁类型 | 触发条件 | 是否需要多线程 | 典型现象与解法 |
 | :--- | :--- | :--- | :--- |
-| **Callback Group 死锁** | 回调 A 内部同步 `future.wait()`，而 Service 响应回调又落在同一个 `MutuallyExclusive` 组内 | 不需要（即使 `MultiThreadedExecutor` 有空闲线程也会卡死） | 回调 A 占住组权限不放，响应回调永远拿不到组权限；解法：改为异步回调或把 Client 放到独立 Callback Group |
+| **Callback Group 死锁** | 回调 A 内部同步 `future.wait()`，而 Service 响应回调又落在同一个 `MutuallyExclusive` 组内 | 不需要（即使 `MultiThreadedExecutor` 有空闲线程也会卡死） | 回调 A 占住组权限不放，响应回调永远拿不到组权限；解法：改为异步回调或在有空闲工作线程的多线程 Executor 中把 Client 放到独立 Callback Group |
 | **Mutex 死锁** | 线程 A 持锁 1 等锁 2，线程 B 持锁 2 等锁 1 | 需要至少两个并发执行流 | 形成锁获取环路；解法：统一加锁顺序、使用 `std::scoped_lock` 或减少持锁范围 |
 
 ## 工程排查顺序
@@ -121,4 +125,4 @@ if (ready.load(std::memory_order_acquire)) {
 2. **区分三类慢因**：
    - 到达时刻就晚 → 查发布端与 DDS 中间件；
    - 到达正常但入口晚 → 查 Executor 线程数与 Callback Group 阻塞；
-   - 入口正常但锁前卡住 → 查哪条线程持锁时间过长。
+   - 取锁前到取锁后间隔长 → 查哪条线程持锁时间过长。

@@ -18,7 +18,7 @@ spineColor: "#7a6a53"
 
 ## 1. Docker 核心概念
 
-## 1.1 核心对象
+### 1.1 核心对象
 
 <table>
 <thead>
@@ -88,7 +88,7 @@ Dockerfile
        Container Container Container
 ```
 
-## 1.2 Dockerfile 与 Compose 的职责
+### 1.2 Dockerfile 与 Compose 的职责
 
 <ul>
 <li>Dockerfile：解决环境怎么构建。</li>
@@ -103,7 +103,7 @@ Dockerfile
 
 ## 2. Dockerfile 常用指令
 
-## 2.1 高频指令速查
+### 2.1 高频指令速查
 
 <table>
 <thead>
@@ -172,7 +172,7 @@ Dockerfile
 </tbody>
 </table>
 
-## 2.2 一个基础 Dockerfile
+### 2.2 一个基础 Dockerfile
 
 ```dockerfile
 FROM ubuntu:24.04
@@ -209,9 +209,9 @@ CMD ["bash"]
 <li>CMD：容器启动时默认执行 bash。</li>
 </ul>
 
-## 2.3 RUN、CMD、ENTRYPOINT 的区别
+### 2.3 RUN、CMD、ENTRYPOINT 的区别
 
-### RUN：构建时执行
+#### RUN：构建时执行
 
 ```dockerfile
 RUN apt-get update
@@ -230,7 +230,7 @@ docker build
 生成 Image
 ```
 
-### CMD：容器默认启动命令
+#### CMD：容器默认启动命令
 
 ```dockerfile
 CMD ["python3", "main.py"]
@@ -247,7 +247,7 @@ docker run
 
 <p>如果通过 <code>docker run image bash</code> 指定了其他命令，默认 CMD 会被覆盖。</p>
 
-### ENTRYPOINT：容器的主要执行程序
+#### ENTRYPOINT：容器的主要执行程序
 
 ```dockerfile
 ENTRYPOINT ["ros2", "run", "my_pkg", "my_node"]
@@ -275,7 +275,7 @@ ros2 run my_pkg my_node --help
 
 <p>因为参数替换了默认 CMD。</p>
 
-### 记忆口诀
+#### 记忆口诀
 
 ```text
 RUN         构建镜像时做什么
@@ -297,7 +297,7 @@ entrypoint: ["python3"]
 
 <p>则会覆盖 Dockerfile 的 ENTRYPOINT。</p>
 
-## 2.4 ARG 和 ENV
+### 2.4 ARG 和 ENV
 
 ```dockerfile
 ARG ROS_DISTRO=jazzy
@@ -319,7 +319,7 @@ docker build --build-arg ROS_DISTRO=jazzy -t robot:v1 .
 
 <p>注意：不要把密码、Token 等秘密信息直接写入 ARG 或 ENV，应使用 BuildKit secrets 等安全机制。</p>
 
-## 2.5 Dockerfile Layer 与 Build Cache
+### 2.5 Dockerfile Layer 与 Build Cache
 
 <p>每条主要构建指令会形成构建缓存边界。</p>
 
@@ -360,7 +360,7 @@ RUN pip install -r requirements.txt
 
 <p>因为修改一个源文件就可能导致依赖安装步骤重新执行。</p>
 
-## 2.6 .dockerignore
+### 2.6 .dockerignore
 
 <p>防止不需要的文件进入 build context。</p>
 
@@ -383,7 +383,7 @@ __pycache__
 <li>不要把大型 rosbag 无意间放进 build context。</li>
 </ul>
 
-## 2.7 COPY 与 Volume
+### 2.7 COPY 与 Volume
 
 假设镜像构建时已将配置复制到 /app/config。启动容器时若将宿主机的空目录挂到同一路径，进程看到的便是空目录。用同一镜像分别在有挂载和无挂载条件下读取该路径，再对照容器的 Mounts，就能判断文件缺在镜像层，还是被运行时挂载遮住了。
 
@@ -466,7 +466,7 @@ Container 实际看到：
 
 ## 3. Docker Compose
 
-## 3.1 Compose 的作用
+### 3.1 Compose 的作用
 
 <p>用 YAML 描述容器如何运行。</p>
 
@@ -483,7 +483,7 @@ services:
 
 <p>现代 Compose 使用 Compose Specification，通常不需要再写旧式的 version: "3"。</p>
 
-## 3.2 常用配置速查
+### 3.2 常用配置速查
 
 <table>
 <thead>
@@ -560,7 +560,7 @@ services:
 </tbody>
 </table>
 
-## 3.3 一个完整示例
+### 3.3 一个完整示例
 
 ```yaml
 services:
@@ -600,7 +600,7 @@ services:
 
 <p>注意：depends_on 默认主要控制启动顺序，不等于依赖服务已经真正就绪；需要健康检查时，可以结合 healthcheck 和条件配置。</p>
 
-## 3.4 environment 与 .env
+### 3.4 environment 与 .env
 
 <p>Compose：</p>
 
@@ -623,7 +623,7 @@ ROS_DOMAIN_ID=30
 
 <p><code>.env</code> 文件用于变量替换，并不意味着里面所有变量都会自动进入容器。需要通过 environment 或 env_file 显式传入。</p>
 
-## 3.5 ports 与 EXPOSE
+### 3.5 ports 与 EXPOSE
 
 <p>Dockerfile：</p>
 
@@ -653,7 +653,7 @@ Container:80
 
 ## 4. Docker 常用 CLI
 
-## 4.1 查看 Docker 环境
+### 4.1 查看 Docker 环境
 
 ```bash
 docker version
@@ -661,7 +661,7 @@ docker info
 docker system df
 ```
 
-## 4.2 Image 管理
+### 4.2 Image 管理
 
 ```bash
 # 构建镜像
@@ -689,7 +689,7 @@ docker rmi robot:v1
 docker image inspect robot:v1
 ```
 
-## 4.3 Container 管理
+### 4.3 Container 管理
 
 ```bash
 # 创建并运行
@@ -726,7 +726,7 @@ docker rm robot
 docker rm -f robot
 ```
 
-## 4.4 进入容器
+### 4.4 进入容器
 
 ```bash
 docker exec -it robot bash
@@ -755,7 +755,7 @@ docker compose exec robot bash
 docker compose run --rm --entrypoint bash robot
 ```
 
-## 4.5 日志与状态
+### 4.5 日志与状态
 
 ```bash
 # 查看日志
@@ -797,7 +797,7 @@ docker inspect robot
 docker inspect robot --format '{{.Image}}'
 ```
 
-## 4.6 文件复制
+### 4.6 文件复制
 
 ```bash
 # 容器复制到宿主机
@@ -807,7 +807,7 @@ docker cp robot:/workspace/log.txt ./
 docker cp ./config.yaml robot:/workspace/
 ```
 
-## 4.7 Docker Compose 常用命令
+### 4.7 Docker Compose 常用命令
 
 ```bash
 # 查看最终解析后的配置
@@ -856,7 +856,7 @@ docker compose pull robot
 docker compose images
 ```
 
-## 4.8 清理与磁盘管理
+### 4.8 清理与磁盘管理
 
 ```bash
 # 查看磁盘使用
@@ -886,7 +886,7 @@ docker compose down -v
 
 ## 5. 镜像与容器生命周期
 
-## 5.1 核心区别
+### 5.1 核心区别
 
 ```text
 Image
@@ -911,7 +911,7 @@ Running Container
 <li>删除容器不代表镜像消失。</li>
 </ul>
 
-## 5.2 最容易混淆的命令
+### 5.2 最容易混淆的命令
 
 <table>
 <thead>
@@ -956,9 +956,9 @@ Running Container
 
 <p><strong>更新 Image 不等于更新 Container。</strong></p>
 
-## 5.3 两种常见更新方式
+### 5.3 两种常见更新方式
 
-### 方式 A：本地修改 Dockerfile
+#### 方式 A：本地修改 Dockerfile
 
 ```bash
 docker compose build robot
@@ -973,7 +973,7 @@ docker compose up -d --build robot
 
 <p>适用于 Compose 配置包含 build 的场景。</p>
 
-### 方式 B：从镜像仓库拉取新版本
+#### 方式 B：从镜像仓库拉取新版本
 
 <p>先修改 Compose：</p>
 
@@ -1028,9 +1028,9 @@ docker compose up -d --force-recreate
 
 ## 6. Docker Volume、Network 与设备
 
-## 6.1 Volume 类型
+### 6.1 Volume 类型
 
-### Bind Mount
+#### Bind Mount
 
 ```yaml
 volumes:
@@ -1052,7 +1052,7 @@ volumes:
   - ./config:/workspace/config:ro
 ```
 
-### Named Volume
+#### Named Volume
 
 ```yaml
 services:
@@ -1069,7 +1069,7 @@ volumes:
 - 需要长期保存的数据。
 - 不需要直接绑定某个宿主机项目目录的内容。</p>
 
-## 6.2 Network
+### 6.2 Network
 
 <p>默认情况下，同一个 Compose 项目中的服务通常加入同一个网络，可以通过 service 名相互访问。</p>
 
@@ -1091,7 +1091,7 @@ database
 <li>也不是其他容器。</li>
 </ul>
 
-## 6.3 网络模式
+### 6.3 网络模式
 
 ```yaml
 network_mode: host
@@ -1112,7 +1112,7 @@ network_mode: host
 
 <p>Docker Desktop 的 host 网络支持与 Linux 原生 Docker 有差异，应检查对应版本的官方文档。</p>
 
-## 6.4 设备映射
+### 6.4 设备映射
 
 <p>例如 USB-CAN 或串口设备：</p>
 
@@ -1139,7 +1139,7 @@ groups
 
 ## 7. ROS2 + Docker 实战注意事项
 
-## 7.1 一个 ROS2 Compose 示例
+### 7.1 一个 ROS2 Compose 示例
 
 ```yaml
 services:
@@ -1165,7 +1165,7 @@ services:
       "
 ```
 
-## 7.2 ROS2 通信排查
+### 7.2 ROS2 通信排查
 
 <p>首先检查：</p>
 
@@ -1193,7 +1193,7 @@ echo $CYCLONEDDS_URI
 <li>网络模式是否符合实际拓扑。</li>
 </ul>
 
-## 7.3 ROS2 常用排查命令
+### 7.3 ROS2 常用排查命令
 
 ```bash
 ros2 node list
@@ -1214,7 +1214,7 @@ env | grep ROS
 env | grep RMW
 ```
 
-## 7.4 C++ 源码挂载不等于重新编译
+### 7.4 C++ 源码挂载不等于重新编译
 
 <p>bind mount 改变容器进程在指定路径下能看到的文件。编译和链接则以这些文件为输入，另行生成可执行程序。两条路径的交点是构建步骤：只有构建系统重新读取修改过的源码，变更才会进入产物。下面沿同一文件从宿主机追踪到节点进程。</p>
 
@@ -1253,7 +1253,7 @@ source install/setup.bash
 
 <p>当容器启动失败或机器人程序运行异常时，按下面顺序排查。</p>
 
-## Step 1：查看容器状态
+### Step 1：查看容器状态
 
 ```bash
 docker compose ps -a
@@ -1264,7 +1264,7 @@ docker compose ps -a
 - Exited：已经退出。
 - Restarting：反复重启。</p>
 
-## Step 2：查看日志
+### Step 2：查看日志
 
 ```bash
 docker compose logs --tail=100 robot
@@ -1277,7 +1277,7 @@ docker compose logs --tail=100 robot
 - 权限问题。
 - 应用程序异常退出。</p>
 
-## Step 3：检查最终配置
+### Step 3：检查最终配置
 
 ```bash
 docker compose config
@@ -1291,7 +1291,7 @@ docker compose config
 - ports。
 - network_mode。</p>
 
-## Step 4：进入容器
+### Step 4：进入容器
 
 ```bash
 docker compose exec robot bash
@@ -1312,7 +1312,7 @@ ps aux
 docker compose run --rm --entrypoint bash robot
 ```
 
-## Step 5：检查容器详细配置
+### Step 5：检查容器详细配置
 
 ```bash
 docker inspect <container_name>
@@ -1329,7 +1329,7 @@ NetworkSettings
 Image
 ```
 
-## 常见故障与排查方向
+### 常见故障与排查方向
 
 <table>
 <thead>
@@ -1493,30 +1493,30 @@ Image
 
 ## 10. 学习资源
 
-## 中文系统教程
+### 中文系统教程
 
 <ul>
-<li>Docker 从入门到实践：https://yeasy.gitbook.io/docker_practice</li>
-<li>GitHub：https://github.com/yeasy/docker_practice</li>
+<li><a href="https://yeasy.gitbook.io/docker_practice">Docker 从入门到实践</a></li>
+<li><a href="https://github.com/yeasy/docker_practice">GitHub</a></li>
 </ul>
 
-## Docker 官方教程
+### Docker 官方教程
 
 <ul>
-<li>Getting Started：https://docs.docker.com/get-started/</li>
-<li>Dockerfile Reference：https://docs.docker.com/reference/dockerfile/</li>
-<li>Build Best Practices：https://docs.docker.com/build/building/best-practices/</li>
-<li>Compose Quickstart：https://docs.docker.com/compose/gettingstarted/</li>
-<li>Compose Reference：https://docs.docker.com/reference/compose-file/</li>
+<li><a href="https://docs.docker.com/get-started/">Getting Started</a></li>
+<li><a href="https://docs.docker.com/reference/dockerfile/">Dockerfile Reference</a></li>
+<li><a href="https://docs.docker.com/build/building/best-practices/">Build Best Practices</a></li>
+<li><a href="https://docs.docker.com/compose/gettingstarted/">Compose Quickstart</a></li>
+<li><a href="https://docs.docker.com/reference/compose-file/">Compose Reference</a></li>
 </ul>
 
-## GitHub 实战仓库
+### GitHub 实战仓库
 
 <ul>
-<li>Docker Getting Started：https://github.com/docker/getting-started</li>
-<li>Awesome Compose：https://github.com/docker/awesome-compose</li>
-<li>OSRF Docker Images：https://github.com/osrf/docker_images</li>
-<li>ROS2 Docker Guide：https://docs.docker.com/guides/ros2/</li>
+<li><a href="https://github.com/docker/getting-started">Docker Getting Started</a></li>
+<li><a href="https://github.com/docker/awesome-compose">Awesome Compose</a></li>
+<li><a href="https://github.com/osrf/docker_images">OSRF Docker Images</a></li>
+<li><a href="https://docs.docker.com/guides/ros2/">ROS2 Docker Guide</a></li>
 </ul>
 
 <hr/>
@@ -1527,7 +1527,7 @@ Image
 
 <p>建议达到以下能力：</p>
 
-## Dockerfile
+### Dockerfile
 
 <ul>
 <li>[ ] 能独立解释 FROM、RUN、WORKDIR、COPY、ENV。</li>
@@ -1538,7 +1538,7 @@ Image
 <li>[ ] 能编写 .dockerignore。</li>
 </ul>
 
-## Docker Compose
+### Docker Compose
 
 <ul>
 <li>[ ] 能独立阅读 compose.yml。</li>
@@ -1549,7 +1549,7 @@ Image
 <li>[ ] 能理解容器间网络和数据卷。</li>
 </ul>
 
-## Docker CLI
+### Docker CLI
 
 <ul>
 <li>[ ] 能独立构建、拉取、推送镜像。</li>
@@ -1559,7 +1559,7 @@ Image
 <li>[ ] 能检查镜像更新和容器实际使用的版本。</li>
 </ul>
 
-## 工程实践
+### 工程实践
 
 <ul>
 <li>[ ] 能独立完成一次 Docker 镜像更新和部署。</li>

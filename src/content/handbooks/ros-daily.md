@@ -16,22 +16,20 @@ spineColor: "#2b7a6c"
 <p>source 在当前 shell 执行脚本，才能保留环境变化；直接执行脚本的子进程不会回写父 shell 环境。setup 脚本通过环境 hook 配置包索引、库和 Python 等搜索路径，具体内容由安装布局和包决定。</p>
 
 ```bash
-# 项目当时的稳定版本 underlay
-source /opt/ros/example/setup.bash
+# 示例使用 Jazzy underlay
+source /opt/ros/jazzy/setup.bash
 # 开发工作空间 overlay
 source ~/workspace/install/setup.bash
 ros2 pkg prefix <pkg>
 ```
 
-<p>先 underlay，再 overlay。切回干净稳定环境时开新 shell，只加载所需 underlay；不要认为在同一终端重新 source 底层就能清除全部旧路径。编译和运行环境分开核对；包安装路径见 ROS2_绝对路径方法。</p>
+<p>先 underlay，再 overlay。切回干净稳定环境时开新 shell，只加载所需 underlay；不要认为在同一终端重新 source 底层就能清除全部旧路径。编译和运行环境分开核对；查找配置文件的示例见下文“包与配置文件路径”。</p>
 
 ## Node 形态
 
-<p>三者本质上是同一个 rclcpp::Node 子类，区别只是谁负责 new 它，它在哪个进程里跑。
-- 用独立Node的场景： 一个独立运行的模块， 模块之间网络通信（比如分布式部署）
-- 用ComposableNode的场景： 需要低延迟的进程内通信，多个相关组件共命运（一起启动、一起销毁），减少运维复杂度</p>
+同一个节点类可以由独立可执行程序构造，也可以注册成组件，由容器加载。排查启动失败时，先确认是进程退出，还是仍在运行的容器报告组件加载失败。
 
-### 1. 构造函数用throw
+### 组件构造失败
 
 <p>ComposableNode 的构造函数里 return 不会阻止组件被标记为"已加载"，结果是一个半初始化（僵尸）节点在容器里运行。throw 让容器知道加载失败、可以重试或报错。</p>
 
@@ -107,13 +105,13 @@ install(DIRECTORY config DESTINATION share/${PROJECT_NAME})
 
 ### 2. ament_index_cpp::get_package_prefix()
 
-<p>找包的完整 install 根目录（<code>install/&lt;pkg&gt;/</code> 或 <code>/opt/ros/example/&lt;pkg&gt;/</code>）：</p>
+<p>找包的完整 install 根目录（<code>install/&lt;pkg&gt;/</code> 或 <code>/opt/ros/jazzy</code> 等共享前缀）：</p>
 
 ```cpp
 #include <ament_index_cpp/get_package_prefix.hpp>
 
 auto prefix = ament_index_cpp::get_package_prefix("example_driver");
-// → /opt/ros/example
+// → /opt/ros/jazzy
 // 然后拼接: prefix + "/lib/example_driver/some_tool"
 ```
 
@@ -143,7 +141,7 @@ import os
 from ament_index_python.packages import get_package_share_directory, get_package_prefix
 
 pkg_share = get_package_share_directory("example_app")
-# → /opt/ros/example/share/example_app
+# → /opt/ros/jazzy/share/example_app
 
 base = os.path.join(pkg_share, "ros_control_config", "master_general_config.yaml")
 ```
@@ -210,7 +208,7 @@ std::ifstream ifs("config/example_config.conf");
 // 运行时工作目录可能是:
 //   /home/user/                    → 找不到
 //   /                              → 找不到
-//   /opt/ros/example/share/example_driver/  → 碰巧找到（不可靠）
+//   /opt/ros/jazzy/share/example_driver/  → 碰巧找到（不可靠）
 ```
 
 <p>ROS2 的进程工作目录取决于启动环境——Container 启动、systemd 拉起、docker 入口，<code>$CWD</code> 都不一样。用 <code>ament_index_cpp</code> 从 install 目录结构反查，和部署位置无关。</p>
@@ -224,7 +222,7 @@ std::ifstream ifs("config/example_config.conf");
 - CycloneDDS/FastDDS/Connext: 具体实现</p>
 
 ```
-RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 ```
 
 <p><strong>DDS序列化</strong>

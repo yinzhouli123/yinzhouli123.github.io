@@ -4,7 +4,7 @@ summary: "梳理硬件插件生命周期、State/Command Interface 借用规则�
 category: "控制与实时"
 date: "2026-12-06"
 order: 5
-readingTime: 2
+readingTime: 3
 ---
 
 梳理 `ros2_control` 中硬件插件的生命周期、`ResourceManager` 的资源托管模型、`StateInterface` / `CommandInterface` 的归属语义，以及 `rw_rate` 与读写错误处理。
@@ -16,9 +16,9 @@ flowchart LR
     URDF["URDF / ros2_control 标签"] --> RM["ResourceManager"]
     RM --> HW1["System / Actuator / Sensor 插件"]
     HW1 --> SI["StateInterface（只读反馈）"]
-    HW1 --> CI["CommandInterface（独占命令）"]
+    CI["CommandInterface（独占命令）"] --> HW1
     SI --> C["Controllers（可多方共享读）"]
-    CI --> C1["单个活跃 Controller（独占写）"]
+    C1["单个活跃 Controller（独占写）"] --> CI
 ```
 
 - **Hardware Component / Plugin**：通过 `pluginlib` 加载的硬件适配层，分 `SystemInterface`（整机/机械臂）、`ActuatorInterface`（单执行器）与 `SensorInterface`（纯传感器）。
@@ -35,7 +35,7 @@ flowchart LR
 5. **异常分支（`on_error`）**：严重硬件故障时进入错误处理并释放控制权。
 
 > [!TIP]
-> 在 `on_activate()` 中务必把所有 `CommandInterface` 的初始值同步成当前 `StateInterface` 的实际关节位置（例如 `cmd_pos = hw_pos`），否则激活第一拍可能直接向电机发出 0 位阶跃指令造成猛冲。
+> 位置模式激活时，先确认同一关节的位置反馈有效且新鲜，再用它初始化位置目标，避免第一拍跳到零位。速度或力矩接口使用不同单位，初值要按相应模式和设备的保持策略确定。
 
 ## `StateInterface` 与 `CommandInterface`
 
@@ -47,14 +47,15 @@ flowchart LR
 
 ## 硬件读写频率 `rw_rate`
 
-不同硬件组件可以配置低于主控制循环的读写频率 `rw_rate`（例如主循环 1 kHz，某个慢速传感器 100 Hz）。`ResourceManager` 按各自节拍触发对应硬件的 `read()` / `write()`，避免慢设备拖累高速主回路。
+不同硬件组件可以配置低于主控制循环的读写频率 `rw_rate`（例如主循环 1 kHz，某个慢速传感器 100 Hz）。`ResourceManager` 按各自节拍触发对应硬件的 `read()` / `write()`，减少调用次数。若同步读一次就阻塞 10 ms，这一拍仍会拖慢 1 kHz 主循环。
 
 ## `read()` / `write()` 返回值与错误处理
 
 硬件插件的 `read()` 和 `write()` 返回 `hardware_interface::return_type`：
 
 - **`OK`**：本轮正常完成。
-- **`ERROR`**：硬件发生故障（如驱动器报错、通信彻底断连）。`ResourceManager` 会记录错误并触发对应硬件组件的停用（`DEACTIVATE`）或错误恢复流程，避免控制器继续向故障硬件下发盲目命令。
+- **`ERROR`**：硬件发生故障（如驱动器报错、通信彻底断连）。框架进入硬件错误处理路径；排查时核对组件与关联控制器的实际状态。
+- **`DEACTIVATE`**：组件请求停用，与 `ERROR` 分开处理。关联控制器的处置还取决于部署版本和管理器配置。
 
 > [!WARNING]
 > 不要把“偶发一帧未就绪”和“硬件彻底故障”混用同一个返回值：偶发跳过应配合数据年龄检查处理；真正的总线掉线或伺服 Fault 必须明确返回 `ERROR`，让上层及时感知并停机。

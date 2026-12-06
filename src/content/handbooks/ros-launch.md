@@ -74,7 +74,7 @@ Node(
     name="controller",
 )
 # 节点全名：/robot_A/controller
-# 话题自动变成 /robot_A/joint_states, /robot_A/cmd_vel ...
+# 节点若使用相对名 cmd_vel，它会解析为 /robot_A/cmd_vel
 ```
 
 ## 4. 节点组合（ComposableNode）
@@ -162,7 +162,7 @@ RegisterEventHandler(
 )
 ```
 
-<p>延迟启动：</p>
+<p>固定等待 3 秒后启动。若依赖条件是驱动进入 active，应使用后面的生命周期事件。</p>
 
 ```python
 from launch.actions import TimerAction
@@ -239,7 +239,7 @@ remappings=[("/camera/*", "/head/camera/\\1")]
 
 ```python
 # YAML 内容:
-# /controller:
+# /robot_A/controller:
 #   ros__parameters:
 #     kp: 1.0
 #     ki: 0.1
@@ -247,12 +247,13 @@ remappings=[("/camera/*", "/head/camera/\\1")]
 Node(
     package="my_pkg",
     executable="controller",
-    name="controller",     # 名字必须和 YAML 中的 key 匹配
+    name="controller",
+    namespace="robot_A",   # 完整节点名与上面的 YAML 匹配
     parameters=[PathJoinSubstitution([FindPackageShare("my_pkg"), "config", "pid.yaml"])],
 )
 ```
 
-<p>YAML 的顶层 key 是节点名，launch 中 <code>name=</code> 必须与之匹配。</p>
+<p>本例用完整节点名选择参数，命名空间也参与匹配。可用 <code>ros2 param get /robot_A/controller kp</code> 核对节点实际使用的值。</p>
 
 ## 14. 日志级别
 
@@ -331,16 +332,14 @@ arguments=["--ros-args", "--log-level", "my_pkg:=debug"]
 
 ## Python 节点的日志输出
 
-<p>如果要终端输出.py中的打印，需要加上<code>additional_env={"PYTHONUNBUFFERED": "1"}</code></p>
+Python 节点已启动，终端迟迟不见 `print()` 的输出时，分别检查输出去向和缓冲。下面把子进程输出送到屏幕，并让 Python 及时刷新标准流。
 
-```
-adb_monitor = Node(
-    name="adb_monitor",
-    package="xr_vr_driver_ros",
-    executable="adb_monitor.py",
-    output="both",
+```python
+monitor = Node(
+    package="my_pkg",
+    executable="monitor",
+    output="screen",
     additional_env={"PYTHONUNBUFFERED": "1"},
-    condition=IfCondition(adb),
 )
 ```
 

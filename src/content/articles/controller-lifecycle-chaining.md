@@ -19,14 +19,14 @@ readingTime: 3
 
 ## 控制器切换：`STRICT` vs `BEST_EFFORT`
 
-调用 `switch_controllers` 时，两个关键维度决定切换行为：
+对照[固定版本的激活与失败清理](https://github.com/ros-controls/ros2_control/blob/34554753d75fcb7e500da541be7ce2d5f4693234/controller_manager/src/controller_manager.cpp#L2703-L2908)，调用 `switch_controllers` 时，先区分请求检查失败与执行阶段失败，再看所选参数：
 
 | 参数 / 选项 | 语义说明 |
 | :--- | :--- |
-| **`STRICT`** | 原子性要求：待停用与待激活列表里只要有任意一个失败或接口冲突，整次切换直接失败回滚 |
+| **`STRICT`** | 请求含无效项可在预检时被拒绝。若已执行到激活阶段才失败，要核对已停用和本次已激活的控制器；返回失败不能推定旧控制器已恢复 |
 | **`BEST_EFFORT`** | 尽力切换：跳过不满足条件或失败的个体，继续完成其余合法控制器的停用与激活 |
 | **`activate_asap`** | 待停用控制器完成释放后，尽快在下一可行周期激活目标控制器 |
-| **`timeout`** | 等待切换完成的最长时限，超时后返回失败而非无限挂起 |
+| **`timeout`** | 显式设置等待时限。本文固定提交把 0 换成默认 1 秒；要按部署版本核对这一特殊值 |
 
 ## 硬件命令模式切换（Command Mode Switch）
 
@@ -48,8 +48,8 @@ readingTime: 3
 flowchart LR
     E["on_export_reference_interfaces_list() 导出"] --> I["import_controller_reference_interfaces() 导入 RM"]
     I --> U["初始设为 Unavailable"]
-    U --> A["激活链式模式 → Available"]
-    A --> C["上游 Controller 调用 claim_command_interface() 独占"]
+    U --> A["管理器在激活流程中开放接口"]
+    A --> C["管理器为上游申领接口"]
 ```
 
 ### 四个极易混淆的概念（必须严格区分）

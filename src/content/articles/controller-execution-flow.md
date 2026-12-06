@@ -4,7 +4,7 @@ summary: "追踪 ControllerManager::update() 独立频率调度、同步/异步�
 category: "控制与实时"
 date: "2026-12-06"
 order: 7
-readingTime: 2
+readingTime: 3
 ---
 
 追踪 `ControllerManager::update()` 内部各控制器的调度节拍、同步与异步控制器差异、`LoanedCommandInterface` 写入语义，以及命令最终如何落到 `ControllerManager::write()`。
@@ -17,22 +17,23 @@ flowchart LR
     SI --> CM_U["ControllerManager::update()"]
     CM_U --> C1["活跃 Controller A（按 update_rate 触发）"]
     CM_U --> C2["活跃 Controller B（按 update_rate 触发）"]
-    C1 --> LCI["LoanedCommandInterface"]
-    C2 --> LCI
+    C1 --> LCI["A 借用的命令接口"]
+    C2 --> LCB["B 借用的另一命令接口"]
+    LCB --> CM_W
     LCI --> CM_W["ControllerManager::write()"]
     CM_W --> HW["硬件插件 write() → 驱动器"]
 ```
 
 ## `ControllerManager::update()` 与 `update_rate`
 
-- **每个控制器可有独立 `update_rate`**：例如主控制循环跑在 1 kHz，某个高层控制器配置为 200 Hz，则 `ControllerManager::update()` 每 5 拍才触发一次该控制器的 `update()`。
+- **每个控制器可有独立 `update_rate`**：例如主控制循环跑在 1 kHz，某个高层控制器配置为 200 Hz，则 `ControllerManager::update()` 在理想等间隔下约每 5 拍触发一次该控制器的 `update()`。
 - **跳过拍次的命令值**：当某控制器在当前拍未被触发 `update()` 时，它所借用的 `CommandInterface` 槽位里保留的是**上一次写入的命令值**，底层硬件插件在每轮 `write()` 时仍会读到该缓冲值。
 
 ## 同步 Controller 与异步 Controller
 
 | 类型 | 执行线程 | 特点与适用场景 |
 | :--- | :--- | :--- |
-| **同步 Controller** | 直接在实时控制线程内执行 `update()` | 延迟最低、确定性最高；适合 PID、关节位置/力矩跟踪等轻量控制律 |
+| **同步 Controller** | 直接在实时控制线程内执行 `update()` | 执行时间直接计入本拍预算；适合 PID、关节位置/力矩跟踪等轻量控制律 |
 | **异步 Controller** | 通过 `trigger_update()` 唤醒独立工作线程计算 | 适合计算耗时较长（如复杂优化、在线轨迹重规划）且不能阻塞主控制线程的控制器 |
 
 > [!TIP]

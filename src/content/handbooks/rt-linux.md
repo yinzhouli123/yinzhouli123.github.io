@@ -1,6 +1,6 @@
 ---
 title: "实时 Linux 工作速查"
-summary: "PREEMPT_RT 内核、SCHED_FIFO 优先级、CPU 绑核、内存锁定与 cyclictest 抖动实测。"
+summary: "PREEMPT_RT 内核、SCHED_FIFO 优先级、CPU 绑核、内存锁定与 cyclictest 唤醒延迟测量方法。"
 category: "控制与实时"
 date: "2026-12-04"
 order: 8
@@ -55,7 +55,7 @@ cyclictest 让一个测量线程按期唤醒，记录实际唤醒相对计划时
 sudo cyclictest -m -p 80 -a 2 -t 1 -D 10m -h 200 --histfile=hist.txt
 ```
 
-<p>分别测空载、代表性压力与真实控制负载，并记录配置、温度、时长、直方图溢出、最大观测值和丢周期。cyclictest 只测定时唤醒，有限测试最大值不是最坏上界；没有统一“小于 50 μs 就够用”的验收线。</p>
+<p>示例中的 -h 200 设置直方图范围；若有样本落在范围外，要连同溢出数与 Max 一起读。分别测空载、代表性压力与真实控制负载，并记录配置、温度、时长、直方图溢出、最大观测值和丢周期。cyclictest 只测定时唤醒，有限测试最大值不是最坏上界；没有统一“小于 50 μs 就够用”的验收线。</p>
 
 <p>定位时按需要使用 ftrace 的调度/irqsoff 跟踪；IRQ entry→exit 只代表处理函数区间，不等于全部关中断时间。跟踪本身会扰动结果。</p>
 

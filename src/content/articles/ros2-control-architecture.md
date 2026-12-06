@@ -4,14 +4,14 @@ summary: "拆解管理路径与实时控制线程双路径、SCHED_FIFO / CPU Af
 category: "控制与实时"
 date: "2026-12-06"
 order: 3
-readingTime: 3
+readingTime: 4
 ---
 
 梳理 `ros2_control_node` 的双执行路径（ROS2 管理路径 vs 实时控制线程）、`ControllerManager` 的核心子系统，以及 Linux 下三项实时配置的真实作用边界。
 
 ## 双执行路径架构
 
-`ros2_control` 故意把**非实时管理逻辑**和**周期性实时控制循环**拆成两条互不干扰的执行路径：
+`ros2_control` 故意把**非实时管理逻辑**和**周期性实时控制循环**拆成两条执行路径。它们仍会竞争 CPU，也需要在切换控制器时交接状态：
 
 ```mermaid
 flowchart TB
@@ -19,11 +19,11 @@ flowchart TB
     Node --> RT["Control Thread（实时控制路径）"]
     Exec --> M1["Services / Parameters / 控制器加载与切换 / Diagnostics"]
     RT --> L1["read() → update() → write() 固定周期循环"]
-    M1 -. "无锁队列 / 缓冲安全交接" .-> L1
+    M1 -. "提交切换请求，在控制循环中处理" .-> L1
 ```
 
 - **ROS2 管理路径（Executor）**：响应服务请求（如切换控制器、列举硬件接口）、动态参数回调与状态诊断发布，不要求硬实时。
-- **实时控制路径（Control Thread）**：独占一条高优先级循环线程，按配置频率稳定执行 `read() → update() → write()`。
+- **实时控制路径（Control Thread）**：使用独立循环线程，按配置频率尝试执行 `read() → update() → write()`。
 
 ## `ControllerManager` 核心子系统
 
@@ -42,8 +42,8 @@ flowchart TB
 | 配置项 | 系统调用 / 手段 | 解决什么问题 | 常见误解（不能保证什么） |
 | :--- | :--- | :--- | :--- |
 | **实时调度优先级** | `SCHED_FIFO`（`pthread_setschedparam`） | 提高控制线程的 CPU 调度优先级，减少被普通后台进程抢占 | **不等于独占 CPU 核**，仍会被更高优先级内核线程抢占，也无法解决阻塞 I/O 或锁等待 |
-| **CPU 亲和性** | `CPU Affinity`（`sched_setaffinity`） | 把线程绑定到指定 CPU 核心集合，减少跨核迁移与 Cache 失效 | **不等于别的进程不能用这颗核**（除非内核参数 `isolcpus` 隔离） |
-| **内存锁定** | `mlockall(MCL_CURRENT \| MCL_FUTURE)` | 禁止进程内存被换出到 Swap，消除缺页中断（Page Fault）抖动 | **不能消除计算本身超时**，也不会让阻塞驱动变快 |
+| **CPU 亲和性** | `CPU Affinity`（`sched_setaffinity`） | 把线程绑定到指定 CPU 核心集合，减少跨核迁移与 Cache 失效 | **不等于别的进程不能用这颗核**；还要核对其他线程和 IRQ 的放置 |
+| **内存锁定** | `mlockall(MCL_CURRENT \| MCL_FUTURE)` | 禁止进程内存被换出到 Swap，降低换页带来的延迟；首次触页仍需另行处理 | **不能消除计算本身超时**，也不会让阻塞驱动变快 |
 
 > [!WARNING]
 > 三项实时配置全部开启，只能**提高调度可预测性**，绝不等于自动达成“硬实时”。如果 `read()`、`update()` 或 `write()` 本身耗时就超过控制周期（例如 500 Hz 对应 2 ms 周期，但驱动读耗时 30 ms），开启 `SCHED_FIFO` 和 `mlockall` 依然会稳定超时（Overrun）。
@@ -55,21 +55,25 @@ flowchart TB
 ## 现场 Linux 排查命令速查
 
 ```bash
-# 查看控制线程的调度策略与实时优先级（确认是否为 SCHED_FIFO）
-chrt -p <PID>
+# 先填入目标进程号，在列表中认出控制线程，再用它的 TID 查调度策略
+read -r -p "进程 PID: " pid
+ps -T -p "$pid" -o tid,comm,cls,rtprio,psr
+read -r -p "控制线程 TID: " tid
+chrt -p "$tid"
 
 # 查看线程当前绑定的 CPU 亲和性掩码
-taskset -pc <PID>
+taskset -pc "$tid"
 
 # 按线程维度实时观察 CPU 占用与线程名
-top -H -p <PID>
+top -H -p "$pid"
 
 # 观察系统上下文切换与 Swap 换页活动
 vmstat 1
 
 # 查看进程内存锁定情况（VmLck 字段应非零）
-grep -E "VmLck|VmRSS|voluntary_ctxt_switches" /proc/<PID>/status
+grep -E "VmLck|VmRSS" "/proc/$pid/status"
+grep ctxt_switches "/proc/$pid/task/$tid/status"
 ```
 
 > [!TIP]
-> 排查 500 Hz 周期偶发抖动时，先用 `chrt -p` 和 `taskset -pc` 核对线程配置是否真的生效，再看 `/proc/<PID>/status` 里的 `VmLck` 和上下文切换计数，不要凭配置文件盲信实时参数已生效。
+> 排查 500 Hz 周期偶发抖动时，先用 `chrt -p` 和 `taskset -pc` 核对线程配置是否真的生效，再看 `/proc/<PID>/status` 里的进程锁页量；控制线程的切换计数在 `/proc/<PID>/task/<TID>/status`，不要凭配置文件盲信实时参数已生效。

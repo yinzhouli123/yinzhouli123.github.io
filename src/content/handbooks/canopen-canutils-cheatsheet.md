@@ -116,7 +116,7 @@ Reset communication 82 → 重置通信部分并重新初始化
 
 <p><code>0x100</code>是固定TIME COB-ID，不存在默认的<code>0x100 + N</code>逐节点TIME组；<code>0x101～0x17F</code>没有被预定义连接集分配为这类默认服务。</p>
 
-<p class="warning">这是默认规则，PDO/heartbeat 等 COB-ID 可被项目配置修改。Node-ID 只是逻辑地址；实体身份用 <code>0x1018</code> 的 Vendor/Product/Revision/Serial 核对。</p>
+<p class="warning">这是默认规则，PDO 的 COB-ID 可随配置变化。CANopen CC 的 heartbeat 使用 0x700 + Node-ID，0x1017 配置发送周期。相同 CAN-ID 上的单字节 00 表示 boot-up。Node-ID 只是逻辑地址；实体身份用 <code>0x1018</code> 的 Vendor/Product/Revision/Serial 核对。</p>
 
 <details>
 

@@ -4,12 +4,12 @@ summary: "伺服驱动器 Controlword（0x6040）、Statusword（0x6041）位定
 category: "现场总线与驱动"
 date: "2026-12-04"
 order: 11
-readingTime: 4
+readingTime: 3
 shortTitle: "CiA 402 状态字速查"
 spineColor: "#4a6b82"
 ---
 
-<p class="muted">Reference 0004 · 先查后记 · CANopen / EtherCAT CoE</p>
+<p class="muted">适用于 CANopen 与 EtherCAT CoE 的 CiA 402 驱动器</p>
 
 ## CiA 402 常用基本值
 
@@ -78,8 +78,6 @@ spineColor: "#4a6b82"
 <p><strong>答案：</strong><code>06 → 07 → 0F</code>；<code>07 → 06 → 00</code>；<code>0x006F / 0x0027</code>。</p>
 
 </details>
-
-<p>课程：用掩码解码 statusword（原课程延伸阅读） · 通信词汇表（原课程延伸阅读）</p>
 
 <p>来源：CiA 402 官方简介 [1]；公开位表对照 Synapticon Controlword [2] 与 Synapticon Statusword [3]。</p>
 

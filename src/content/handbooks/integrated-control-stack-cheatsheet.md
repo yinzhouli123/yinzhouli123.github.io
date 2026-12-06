@@ -86,14 +86,14 @@ Controller:   UNCONFIGURED ⇄ INACTIVE ⇄ ACTIVE
 <tr><td>2. 建通信</td><td><code>on_configure()</code></td><td>接口 UP；Boot-up；Pre-op；核对 0x1018；SDO 配置</td><td>Link UP；扫描/身份；INIT→PREOP；CoE 配置</td><td>身份、mapping、通信参数匹配，可安全读状态</td></tr>
 <tr><td>3. 周期通道</td><td>仍 INACTIVE</td><td>NMT Operational；RPDO/TPDO 允许</td><td>SAFEOP→OP；domain WKC 达期望</td><td>完整新鲜 Inputs/TPDO，时间与 skew 合格</td></tr>
 <tr><td>4. 安全准备</td><td>进入 <code>on_activate()</code></td><td colspan="2">初始化 command 为安全值；核对实际速度、故障、模式；独立安全条件满足</td><td>没有突跳目标或阻塞故障</td></tr>
-<tr><td>5. 使能</td><td><code>on_activate()</code></td><td>RPDO/SDO 写 Controlword</td><td>Output/CoE 写 Controlword</td><td><code>06→07→0F</code>，每步新鲜 Statusword 确认，六轴全成功</td></tr>
+<tr><td>5. 使能</td><td><code>on_activate()</code></td><td>RPDO/SDO 写 Controlword</td><td>Output/CoE 写 Controlword</td><td><code>06→07→0F</code>，每步新鲜 Statusword 确认，本例的六个必需轴均达到目标状态</td></tr>
 <tr><td>6. ACTIVE</td><td>SUCCESS → controllers 可运行</td><td>TPDO + heartbeat 正常</td><td>Inputs + WKC/ESM 正常</td><td>ACTIVE 承诺真实成立</td></tr>
 </tbody>
 </table>
 
 ## 健康控制周期：不同频率也能正常协作
 
-下图采用通信快、控制慢的配置。沿控制侧的两次 read() 往回找最近一次完成的总线交换，中间可能出现一批从未被控制器取用的反馈。再沿总线侧相邻两次发送往回找 write()，同一目标可能被发送两次。两个现象都来自两条周期链的频率关系，判断遗漏或异常重发时应分别核对反馈序号和命令序号。
+下图设通信为 1 kHz、控制为 500 Hz，两条时间线同相位。若在同一时刻触发，控制侧能否取到这一拍，还取决于通信线程是否已提交快照。沿控制侧的两次 read() 往回找最近一次完成的总线交换，中间可能出现一批从未被控制器取用的反馈。再沿总线侧相邻两次发送往回找 write()，同一目标可能被发送两次。两个现象都来自两条周期链的频率关系，判断遗漏或异常重发时应分别核对反馈序号和命令序号。
 
 ![在同相位的教学示例中，通信每毫秒运行一次，控制每两毫秒读取最新合格快照。](/figures/two-rates.svg)
 

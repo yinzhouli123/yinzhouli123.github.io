@@ -47,8 +47,8 @@ spineColor: "#4a6b82"
 <tr><td>查看接口、状态与计数</td><td><code>ip -details -statistics link show can0</code></td><td>只读</td></tr>
 <tr><td>配置并启动 500 kbit/s</td><td><code>ip link set can0 up type can bitrate 500000</code></td><td>改接口</td></tr>
 <tr><td>停止接口</td><td><code>ip link set can0 down</code></td><td>改接口</td></tr>
-<tr><td>观察全部 CAN 帧</td><td><code>candump -ta -e -d can0</code></td><td>只读</td></tr>
-<tr><td>只看标准数据帧 0x703</td><td><code>candump can0,703:C00007FF</code></td><td>只读</td></tr>
+<tr><td>观察普通 CAN 流量并显示丢帧计数</td><td><code>candump -ta -e -d can0</code></td><td>只读</td></tr>
+<tr><td>只看 11 位标识符为 0x703 的数据帧</td><td><code>candump can0,703:C00007FF</code></td><td>只读</td></tr>
 <tr><td>记录 candump 日志</td><td><code>candump -l can0</code></td><td>只读/写文件</td></tr>
 <tr><td>观察变化字节</td><td><code>cansniffer can0</code></td><td>只读</td></tr>
 <tr><td>估算总线负载</td><td><code>canbusload can0@500000</code></td><td>只读</td></tr>
@@ -57,6 +57,8 @@ spineColor: "#4a6b82"
 <tr><td>生成测试流量</td><td><code>cangen ...</code></td><td><strong>高风险压测</strong></td></tr>
 </tbody>
 </table>
+
+<p>过滤器 703:C00007FF 同时比对 11 位标识符、扩展帧标志和远程帧标志。要判断它是不是节点 3 的 heartbeat，还要看数据长度、状态字节和到达间隔。</p>
 
 <p><code>ip</code> 属于 iproute2，用来配置 SocketCAN 网络接口；<code>candump/cansend/...</code> 才属于 can-utils。can-utils 只处理原始 CAN 帧，不会自动知道某帧是 CANopen heartbeat、PDO 还是 SDO。</p>
 

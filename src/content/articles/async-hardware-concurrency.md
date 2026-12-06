@@ -1,6 +1,6 @@
 ---
 title: "Async Hardware 与并发数据交接"
-summary: "对比 SYNCHRONIZED / DETACHED / SELF_PACED 异步模式，厘清 Data Race、快照一致性与数据新鲜度三层边界。"
+summary: "对照 Jazzy 的 synchronized 与 detached 配置，厘清 Data Race、快照一致性与数据新鲜度三层边界。"
 category: "控制与实时"
 date: "2026-12-06"
 order: 6
@@ -15,15 +15,11 @@ readingTime: 3
 
 ![在同相位的教学示例中，通信每毫秒运行一次，控制每两毫秒读取最新合格快照。](/figures/two-rates.svg)
 
-## 三种异步调度策略
+## 谁触发异步硬件读写
 
-`ros2_control` 的 `AsyncFunctionHandler` 允许把硬件读写拆到独立 Worker Thread 执行，按触发方式分为三类：
+按 Jazzy 的硬件组件文档，设定 `is_async="true"` 后，`scheduling_policy` 有两种取值。默认的 `synchronized` 由 ControllerManager 触发工作线程；`detached` 由组件独立安排读写节拍。判断慢在哪里时，同时记下主循环触发次数和工作线程实际完成的次数。两者相差一拍，就要回到采样时间检查交给控制器的是哪一帧。
 
-| 模式 | 触发机制 | 适用场景与特点 |
-| :--- | :--- | :--- |
-| **`SYNCHRONIZED`** | 由主控制循环按周期触发 Worker 执行 | 与控制节拍对齐，但若 Worker 尚未完成上轮，主线程不会无限阻塞，而是继续推进 |
-| **`DETACHED`** | 主循环仅负责投递/读取，Worker 独立按自身条件运行 | 彻底解耦慢硬件与主回路，避免慢 I/O 拖垮控制周期 |
-| **`SELF_PACED`** | Worker 按独立配置的频率自驱动周期循环 | 适合自带固定采样节拍的外部总线/传感设备 |
+[Jazzy 硬件组件配置与版本说明](https://control.ros.org/jazzy/doc/ros2_control/hardware_interface/doc/asynchronous_components.html)
 
 ## 并发数据交接的三层独立判据
 
@@ -42,8 +38,8 @@ readingTime: 3
 | :--- | :--- | :--- |
 | **`std::mutex` + 快照拷贝** | 实现直观、保证整包一致 | 需把 I/O 移出临界区，实时侧配合 `try_lock` 避免阻塞 |
 | **`std::shared_mutex`** | 支持多读单写并发 | 写线程仍需独占，需防写饥饿与锁竞争抖动 |
-| **`std::atomic`（标志位）** | 无锁、开销极低 | 仅适合单字/状态标志或配合 release/acquire 发布，不直接解决多字段一致快照 |
-| **`realtime_tools::RealtimeBuffer`** | 面向实时控制设计的双缓冲/无锁读交接 | 适合非实时线程写入、实时控制线程无阻塞读取最新快照 |
+| **`std::atomic`（标志位）** | 单字段原子访问；是否无锁取决于类型和平台 | 仅适合单字/状态标志或配合 release/acquire 发布，不直接解决多字段一致快照 |
+| **`realtime_tools::RealtimeBuffer`** | 面向实时控制设计的双缓冲交接，实时读侧尝试取锁 | 适合非实时线程写入、实时控制线程取锁失败时沿用上一份可读快照 |
 
 > [!WARNING]
 > **待实测验证项**：在具体机器人平台上引入 `RealtimeBuffer` 或 `AsyncFunctionHandler` 后，应实际压测 Worker 阻塞 20 ms 时控制线程的 `measured_period` 最大值与过期保护触发时机。

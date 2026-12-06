@@ -11,14 +11,14 @@ readingTime: 3
 
 ## Fallback Controller 的触发链路
 
-当活跃控制器的 `update()` 返回 `controller_interface::return_type::ERROR` 时，系统不能让关节悬空在无控状态，而是进入 Fallback 保护路径：
+当活跃控制器的 `update()` 返回 `controller_interface::return_type::ERROR` 时，若配置了备用控制器，管理器尝试按以下路径切换。接管取决于接口是否可用和激活是否成功：
 
 ```mermaid
 flowchart TB
     Err["某活跃 Controller 的 update() 返回 ERROR"] --> Deact["停用故障控制器（及受影响的控制器）"]
     Deact --> Rel["释放其占用的 CommandInterface"]
     Rel --> ActFB["激活预设的 Fallback Controller（如安全保持/阻尼停机）"]
-    ActFB -->|激活成功| Safe["进入受控安全状态"]
+    ActFB -->|激活成功| Safe["备用控制器已激活；核对实际输出与驱动反馈"]
     ActFB -->|激活失败| Danger["高危态：需立即核查硬件与物理安全"]
 ```
 
@@ -47,6 +47,6 @@ flowchart TB
 
 1. **Controller Lifecycle**：故障控制器、同链控制器与 Fallback 控制器当前分别处于 `ACTIVE`、`INACTIVE` 还是 `FINALIZED`？
 2. **Command Interface 归属**：每个关键关节的 `CommandInterface` 当前被谁 Claim？有没有残留非零速度/力矩缓冲值？
-3. **Hardware Lifecycle 与工作模式**：底层 `HardwareComponent` 是仍处于 `ACTIVE` 还是已 `DEACTIVATE`？伺服模式是否停留在预期状态？
+3. **Hardware Lifecycle 与工作模式**：底层 `HardwareComponent` 是仍处于 `ACTIVE` 还是已转入 `INACTIVE` 或其他状态？伺服模式是否停留在预期状态？
 4. **底层通信健康（CAN-FD / EtherCAT）**：总线驱动是否初始化失败、掉线（Bus-Off）或进入错误计数超限？
-5. **电机物理安全**：驱动器是否已进入抱闸、安全停机（STO / Quick Stop）或零力矩阻尼状态，确认现场无机械碰撞风险后再重新上电恢复。
+5. **电机物理安全**：按现场安全方案分别确认实际运动、抱闸反馈和驱动安全状态。STO 切断产生转矩的能力，垂直轴仍需防坠；Quick Stop 的减速及后续状态取决于驱动配置。

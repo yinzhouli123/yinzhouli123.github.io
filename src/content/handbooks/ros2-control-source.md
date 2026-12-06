@@ -44,7 +44,7 @@ spineColor: "#c15f3c"
 
 ## 目标周期、实测间隔与等待分支
 
-<p>设定周期由 update_rate 换算。循环在本轮起点读取 trigger clock，以本轮与上轮起点之差生成 measured_period，传入三个阶段。三个阶段共用这一次起点采样。顺着 write 返回后继续读，才会遇到决定下一轮如何等待的分支：启用仿真时间、预期硬件读写阻塞和常规周期等待各有入口。</p>
+<p>设定周期由 update_rate 换算。循环在本轮起点读取 trigger clock，以本轮与上轮起点之差生成 measured_period，传入三个阶段。三个阶段收到相同的 measured_period，但每次调用前都会重新读取 trigger clock 作为 time 参数。顺着 write 返回后继续读，才会遇到决定下一轮如何等待的分支：启用仿真时间、预期硬件读写阻塞和常规周期等待各有入口。</p>
 
 <table>
 <thead>
