@@ -7,7 +7,7 @@ order: 9
 readingTime: 3
 ---
 
-梳理 `ros2_control` 中控制器故障触发 Fallback 的完整链路，重点区分 **Chain 故障传播** 与 **资源冲突** 两类停用原因，并给出故障后的五层安全核查清单。
+主控制器报错后，另一个控制器也停了。它可能和故障控制器在同一条链上，也可能占用了备用控制器要接管的接口。先分清它为什么停，再确认由谁接管。
 
 ## Fallback Controller 的触发链路
 
@@ -36,17 +36,19 @@ flowchart TB
 
 ## Fallback 激活失败的典型排障案例
 
-假设日志出现：`HandSafeController on_activate ERROR: CAN-FD driver initialization failed`。
+下面是一条构造的日志，用来说明检查顺序。设日志出现`HandSafeController on_activate ERROR: CAN-FD driver initialization failed`。
 
 > [!WARNING]
 > **Fallback 激活失败 ≠ 系统已进入安全状态**。此时原控制器已停用、Fallback 又未接管成功，机械臂/灵巧手可能处于无主控制、残留旧命令或硬件异常的高危态，必须立刻按下面五层逐一核查。
 
 ## 故障后五层安全核查清单
 
-发生控制器 `ERROR` 或 Fallback 切换异常后，按从软件到物理的顺序逐层确认：
+发生控制器 `ERROR` 或 Fallback 切换异常后，先按现场安全方案处置运动风险。现场稳定后，按下面五层回查故障传播。
 
 1. **Controller Lifecycle**：故障控制器、同链控制器与 Fallback 控制器当前分别处于 `ACTIVE`、`INACTIVE` 还是 `FINALIZED`？
 2. **Command Interface 归属**：每个关键关节的 `CommandInterface` 当前被谁 Claim？有没有残留非零速度/力矩缓冲值？
 3. **Hardware Lifecycle 与工作模式**：底层 `HardwareComponent` 是仍处于 `ACTIVE` 还是已转入 `INACTIVE` 或其他状态？伺服模式是否停留在预期状态？
-4. **底层通信健康（CAN-FD / EtherCAT）**：总线驱动是否初始化失败、掉线（Bus-Off）或进入错误计数超限？
+4. **底层通信健康（CAN-FD / EtherCAT）**：CAN 接口是否进入 bus-off？若走 EtherCAT，检查从站链路状态、工作计数器 WKC 和有效反馈是否还在更新？
 5. **电机物理安全**：按现场安全方案分别确认实际运动、抱闸反馈和驱动安全状态。STO 切断产生转矩的能力，垂直轴仍需防坠；Quick Stop 的减速及后续状态取决于驱动配置。
+
+[固定版本 · 同链控制器与接口冲突的处理](https://github.com/ros-controls/ros2_control/blob/34554753d75fcb7e500da541be7ce2d5f4693234/controller_manager/src/controller_manager.cpp#L3560-L3648)

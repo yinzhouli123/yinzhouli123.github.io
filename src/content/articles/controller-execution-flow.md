@@ -7,12 +7,12 @@ order: 7
 readingTime: 3
 ---
 
-追踪 `ControllerManager::update()` 内部各控制器的调度节拍、同步与异步控制器差异、`LoanedCommandInterface` 写入语义，以及命令最终如何落到 `ControllerManager::write()`。
+控制器只在每五拍中的一拍写入新目标，硬件却每拍都执行 write。其余四拍发出了什么？沿状态接口和命令接口各走一次，就能找到该查哪一份值。
 
 ## 从状态读取到命令写回的数据流
 
 ```mermaid
-flowchart LR
+flowchart TB
     RM_R["ResourceManager::read()"] --> SI["StateInterface 内存槽"]
     SI --> CM_U["ControllerManager::update()"]
     CM_U --> C1["活跃 Controller A（按 update_rate 触发）"]
@@ -27,7 +27,7 @@ flowchart LR
 ## `ControllerManager::update()` 与 `update_rate`
 
 - **每个控制器可有独立 `update_rate`**：例如主控制循环跑在 1 kHz，某个高层控制器配置为 200 Hz，则 `ControllerManager::update()` 在理想等间隔下约每 5 拍触发一次该控制器的 `update()`。
-- **跳过拍次的命令值**：当某控制器在当前拍未被触发 `update()` 时，它所借用的 `CommandInterface` 槽位里保留的是**上一次写入的命令值**，底层硬件插件在每轮 `write()` 时仍会读到该缓冲值。
+- **跳过拍次的命令值**：当某控制器在当前拍未被触发 `update()` 时，它所借用的 `CommandInterface` 槽位里保留的是**上一次写入的命令值**，硬件插件下次真正执行 `write()` 时可能读到同一数值。若通信线程独立发送，再看发送序号和设备回报；单看接口内存无法确认上总线的时刻。
 
 ## 同步 Controller 与异步 Controller
 
@@ -37,7 +37,7 @@ flowchart LR
 | **异步 Controller** | 通过 `trigger_update()` 唤醒独立工作线程计算 | 适合计算耗时较长（如复杂优化、在线轨迹重规划）且不能阻塞主控制线程的控制器 |
 
 > [!TIP]
-> 异步 Controller 虽然把计算移出了实时控制线程，但命令交接同样需要考虑**结果迟到与过期**：如果上轮计算耗时过长，主线程读取的是上一份已提交的缓冲输出。
+> 异步 Controller 虽然把计算移出了实时控制线程，但命令交接同样需要考虑**结果迟到与过期**：如果上轮计算尚未完成，新的触发可能被跳过。记录本次触发、计算完成和命令提交的序号，才能区分跳过更新和发送旧值。
 
 ## `LoanedCommandInterface` 的归属语义
 
@@ -53,3 +53,5 @@ flowchart LR
 
 > [!WARNING]
 > 排查“控制器已经停用但机械臂还在微动或保持旧速度”时，不要只看 Controller 的 `update()` 是否停了，必须同时检查 `CommandInterface` 的残留值与硬件插件 `write()` 的下发逻辑。
+
+[固定版本 · 更新条件与 trigger_update](https://github.com/ros-controls/ros2_control/blob/34554753d75fcb7e500da541be7ce2d5f4693234/controller_manager/src/controller_manager.cpp#L3442-L3550)

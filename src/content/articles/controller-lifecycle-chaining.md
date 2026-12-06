@@ -7,7 +7,7 @@ order: 8
 readingTime: 3
 ---
 
-理清控制器的激活/停用与接口借用释放机制、`STRICT` 与 `BEST_EFFORT` 切换策略、硬件命令模式切换，以及 `ChainableControllerInterface` 中四个最容易混淆的状态概念。
+把位置控制器切换成速度控制器，服务返回失败。旧控制器还在发命令吗？先确定失败落在检查请求、停用旧控制器还是激活新控制器，再读状态和接口归属。
 
 ## 生命周期与接口 Claim / Release
 
@@ -33,7 +33,7 @@ readingTime: 3
 当旧控制器使用 `position` 接口、新控制器需要切到 `velocity` 或 `effort` 接口时，`ResourceManager` 会依次调用硬件插件的两个钩子：
 
 1. **`prepare_command_mode_switch(start_interfaces, stop_interfaces)`**：**只做合法性预检**（检查驱动器是否支持目标模式组合），不真正改写硬件模式。若预检失败，整次切换在真正动手前即安全中止。
-2. **`perform_command_mode_switch(start_interfaces, stop_interfaces)`**：预检全部通过后，在控制循环安全点真正切换底层伺服的工作模式（如 CiA 402 的 CSP → CSV）。
+2. **`perform_command_mode_switch(start_interfaces, stop_interfaces)`**：预检全部通过后，插件在控制循环内执行模式切换。以驱动的实际模式反馈确认是否切到目标模式（例如从 CiA 402 的 CSP 切换到 CSV）。
 
 ## Controller Chaining 与四概念辨析
 
@@ -45,7 +45,7 @@ readingTime: 3
 ### Reference Interface 的生命周期流转
 
 ```mermaid
-flowchart LR
+flowchart TB
     E["on_export_reference_interfaces_list() 导出"] --> I["import_controller_reference_interfaces() 导入 RM"]
     I --> U["初始设为 Unavailable"]
     U --> A["管理器在激活流程中开放接口"]

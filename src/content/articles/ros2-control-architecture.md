@@ -7,7 +7,7 @@ order: 3
 readingTime: 4
 ---
 
-梳理 `ros2_control_node` 的双执行路径（ROS2 管理路径 vs 实时控制线程）、`ControllerManager` 的核心子系统，以及 Linux 下三项实时配置的真实作用边界。
+服务已经返回，能据此判断控制线程也准时跑了一拍吗？先区分接请求的 Executor 线程和按节拍读、算、写的控制线程，再去 Linux 上找各自的 TID。
 
 ## 双执行路径架构
 
@@ -77,3 +77,5 @@ grep ctxt_switches "/proc/$pid/task/$tid/status"
 
 > [!TIP]
 > 排查 500 Hz 周期偶发抖动时，先用 `chrt -p` 和 `taskset -pc` 核对线程配置是否真的生效，再看 `/proc/<PID>/status` 里的进程锁页量；控制线程的切换计数在 `/proc/<PID>/task/<TID>/status`，不要凭配置文件盲信实时参数已生效。
+
+[固定版本入口 · 线程启动、优先级设置与退出](https://github.com/ros-controls/ros2_control/blob/34554753d75fcb7e500da541be7ce2d5f4693234/controller_manager/src/ros2_control_node.cpp)

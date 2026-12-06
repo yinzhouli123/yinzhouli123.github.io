@@ -7,12 +7,12 @@ order: 2
 readingTime: 5
 ---
 
-从 C++ 线程与锁的原语出发，理清 ROS2 中 Wait Set、Executor、Callback Group 与 Service Future 的真实调度边界，区分回调组死锁与互斥锁死锁。
+回调 B 在第 5 ms 已经就绪，为什么到第 20 ms 还没开始？先找能执行它的线程，再看回调组和互斥锁各挡在哪一步。下图的时间用于推演单线程调度。
 
 ## 执行链路总览
 
 ```mermaid
-flowchart LR
+flowchart TB
     E["消息到达 / 定时器就绪"] --> W["WaitSet 发现就绪实体"]
     W --> G{"Callback Group 允许并发？"}
     G -->|允许且有空闲线程| C["Executor 线程取得执行机会"]
@@ -61,17 +61,17 @@ calculate_control(local_state);
 ### Mutex 在实时控制中的三个风险
 
 1. **优先级反转（Priority Inversion）**：高优先级控制线程等待低优先级 Worker 持有的锁，而低优先级 Worker 又被中优先级后台线程抢占；标准 `std::mutex` 不能假设自带优先级继承。
-2. **临界区过长**：若把 20 ms 的阻塞 I/O 放进锁内，500 Hz（2 ms 周期）控制线程会直接丢掉约 10 个控制周期。
+2. **临界区过长**：若把 20 ms 的阻塞 I/O 放进锁内，这一段就横跨 500 Hz 主循环的 10 个计划周期；控制线程实际错过几拍取决于它何时到锁前。
 3. **最坏等待时间不可控**：实时系统关心的是最坏执行时间（WCET），而不是平均等待时间。
 
 ### `try_lock` 与数据新鲜度边界
 
-在实时读取路径中，如果锁正被占用，可以尝试加锁。下面假设时间戳来自同一只单调时钟，控制线程独占本地快照，首次采样前 have_sample 为 false。
+在实时读取路径中，如果锁正被占用，可以尝试加锁。下面假设时间戳来自同一只单调时钟，控制线程独占本地快照，首次采样前本地标志 `have_sample` 和共享标志 `sample_valid` 均为 false。采集线程在锁内提交有效反馈时设置后者。
 
 ```cpp
 {
   std::unique_lock<std::mutex> lock(state_mutex, std::try_to_lock);
-  if (lock.owns_lock()) {
+  if (lock.owns_lock() && sample_valid) {
     last_valid_state = shared_state;
     have_sample = true;
   }
@@ -80,6 +80,7 @@ calculate_control(local_state);
 if (!have_sample || now_ns < last_valid_state.timestamp_ns ||
     now_ns - last_valid_state.timestamp_ns > max_allowed_age_ns) {
   trigger_safe_stop();
+  return;  // 本次控制计算到此结束
 }
 ```
 
@@ -104,7 +105,7 @@ if (ready.load(std::memory_order_acquire)) {
 ## Executor、Wait Set 与 Callback Group
 
 - **Wait Set**：Executor 向中间件询问“当前有哪些订阅、定时器、服务已就绪”的集合快照。
-- **SingleThreadedExecutor**：所有回调严格串行，一个慢回调会拖慢整条节点上的所有其他回调。
+- **SingleThreadedExecutor**：同一 Executor 的回调共用一个工作线程；即使来自不同节点，一个慢回调也会拖住其他已就绪回调。
 - **MultiThreadedExecutor**：拥有线程池，但回调能否并发仍受 **Callback Group** 约束：
   - `MutuallyExclusive`（默认）：同组内任意时刻最多只能有一个回调在执行。
   - `Reentrant`：允许同组回调并发或重入执行，共享数据必须自行加锁或使用无锁快照。
@@ -126,3 +127,5 @@ if (ready.load(std::memory_order_acquire)) {
    - 到达时刻就晚 → 查发布端与 DDS 中间件；
    - 到达正常但入口晚 → 查 Executor 线程数与 Callback Group 阻塞；
    - 取锁前到取锁后间隔长 → 查哪条线程持锁时间过长。
+
+[Jazzy · Executor 的线程与回调组](https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Executors.html)

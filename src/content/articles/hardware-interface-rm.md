@@ -7,7 +7,7 @@ order: 5
 readingTime: 3
 ---
 
-梳理 `ros2_control` 中硬件插件的生命周期、`ResourceManager` 的资源托管模型、`StateInterface` / `CommandInterface` 的归属语义，以及 `rw_rate` 与读写错误处理。
+看到 `joint1/position` 时，先看它列在状态接口还是命令接口。前者回答关节在哪里，后者存控制器希望它去哪里。同一个名字，读写方向和借用规则都不同。
 
 ## 核心角色分工
 
@@ -26,7 +26,7 @@ flowchart LR
 
 ## 硬件组件生命周期
 
-每个硬件组件遵循标准生命周期状态机：
+下面以可使能的伺服轴说明各回调通常承担的工作。设备实际使能、保持或抱闸，需要插件实现并读取驱动反馈确认。
 
 1. **`Unconfigured` → `Inactive`（`on_configure`）**：解析参数、打开设备句柄、检查通信连接，但不使能电机力矩。
 2. **`Inactive` → `Active`（`on_activate`）**：上使能、初始化命令缓冲为当前安全状态（防止上电瞬间跳变）。
@@ -47,7 +47,7 @@ flowchart LR
 
 ## 硬件读写频率 `rw_rate`
 
-不同硬件组件可以配置低于主控制循环的读写频率 `rw_rate`（例如主循环 1 kHz，某个慢速传感器 100 Hz）。`ResourceManager` 按各自节拍触发对应硬件的 `read()` / `write()`，减少调用次数。若同步读一次就阻塞 10 ms，这一拍仍会拖慢 1 kHz 主循环。
+不同硬件组件可以配置低于主控制循环的读写频率 `rw_rate`（例如主循环 1 kHz，某个慢速传感器 100 Hz）。`ResourceManager` 按各自节拍触发对应硬件的 `read()` / `write()`，减少调用次数。若同步读一次就阻塞 10 ms，这一拍仍会拖慢 1 kHz 主循环。要区分“本拍没调 read”和“read 返回了旧值”，分别记录插件调用序号与反馈采样序号。
 
 ## `read()` / `write()` 返回值与错误处理
 
@@ -59,3 +59,5 @@ flowchart LR
 
 > [!WARNING]
 > 不要把“偶发一帧未就绪”和“硬件彻底故障”混用同一个返回值：偶发跳过应配合数据年龄检查处理；真正的总线掉线或伺服 Fault 必须明确返回 `ERROR`，让上层及时感知并停机。
+
+[Jazzy · 硬件读写频率配置](https://control.ros.org/jazzy/doc/ros2_control/hardware_interface/doc/different_update_rates_userdoc.html)
