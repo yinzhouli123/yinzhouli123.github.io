@@ -31,7 +31,7 @@ const isActive = (prefix: string) =>
           var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
           document.documentElement.dataset.theme = dark ? 'dark' : 'light';
           var meta = document.getElementById('theme-color-meta');
-          if (meta) meta.setAttribute('content', dark ? '#161614' : '#faf9f5');
+          if (meta) meta.setAttribute('content', dark ? '#2f2b26' : '#faf9f5');
         } catch (e) {}
       })();
     </script>
@@ -104,7 +104,7 @@ const isActive = (prefix: string) =>
       const meta = document.getElementById('theme-color-meta');
       const applyTheme = (theme: 'light' | 'dark') => {
         document.documentElement.dataset.theme = theme;
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#161614' : '#faf9f5');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#2f2b26' : '#faf9f5');
       };
 
       btn?.addEventListener('click', () => {
