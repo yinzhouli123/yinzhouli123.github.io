@@ -3,10 +3,8 @@ title: "Controller 生命周期、切换与 Chaining"
 summary: "覆盖 STRICT/BEST_EFFORT 切换、硬件命令模式预检，以及 Chainable / Chained Mode / Available / Claim 四概念辨析。"
 category: "控制与实时"
 date: "2026-12-06"
-order: 7
+order: 8
 readingTime: 3
-shortTitle: "Controller 切换与 Chaining"
-spineColor: "#c15f3c"
 ---
 
 理清控制器的激活/停用与接口借用释放机制、`STRICT` 与 `BEST_EFFORT` 切换策略、硬件命令模式切换，以及 `ChainableControllerInterface` 中四个最容易混淆的状态概念。

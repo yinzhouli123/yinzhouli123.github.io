@@ -3,7 +3,7 @@ title: "ROS2 Launch 功能速查"
 summary: "覆盖 Python Launch 动作、参数传递、命名空间重映射、条件启动与事件钩子。"
 category: "通信与调度"
 date: "2026-12-04"
-order: 11
+order: 3
 readingTime: 5
 shortTitle: "ROS2 Launch"
 spineColor: "#2b7a6c"

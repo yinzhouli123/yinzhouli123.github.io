@@ -3,10 +3,8 @@ title: "控制循环、周期测量与实时性边界"
 summary: "区分计划周期、measured_period、执行耗时与启动延迟，梳理 Overrun 根因与单调时钟选型。"
 category: "控制与实时"
 date: "2026-12-06"
-order: 3
+order: 4
 readingTime: 3
-shortTitle: "控制循环与实时性"
-spineColor: "#c15f3c"
 ---
 
 厘清 `read → update → write` 控制循环中 `period` 与 `measured_period` 的测量边界、Overrun 的根因分类、时钟源选择（Steady Clock vs ROS Time），以及阻塞读写的连锁后果。

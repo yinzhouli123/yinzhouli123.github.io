@@ -3,7 +3,7 @@ title: "ros2_control 源码导读"
 summary: "沿 controller_manager 主循环追踪 read/update/write、接口借用与控制器生命周期切换。"
 category: "控制与实时"
 date: "2026-12-04"
-order: 13
+order: 5
 readingTime: 5
 shortTitle: "ros2_control 源码导读"
 spineColor: "#c15f3c"

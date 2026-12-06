@@ -3,10 +3,8 @@ title: "ros2_control 架构与实时启动配置"
 summary: "拆解管理路径与实时控制线程双路径、SCHED_FIFO / CPU Affinity / mlockall 边界及 Linux 现场排查命令。"
 category: "控制与实时"
 date: "2026-12-06"
-order: 2
+order: 3
 readingTime: 3
-shortTitle: "ros2_control 架构与启动"
-spineColor: "#c15f3c"
 ---
 
 梳理 `ros2_control_node` 的双执行路径（ROS2 管理路径 vs 实时控制线程）、`ControllerManager` 的核心子系统，以及 Linux 下三项实时配置的真实作用边界。

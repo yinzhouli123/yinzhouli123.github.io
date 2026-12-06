@@ -1,12 +1,10 @@
 ---
 title: "C++ 执行模型与 ROS2 Executor"
 summary: "从 C++ 线程、Mutex 快照与 try_lock 出发，理清 ROS2 Wait Set、Executor、Callback Group 与两类死锁边界。"
-category: "通信与调度"
+category: "ROS2 执行"
 date: "2026-12-06"
-order: 1
+order: 2
 readingTime: 5
-shortTitle: "C++ 与 ROS2 Executor"
-spineColor: "#2b7a6c"
 ---
 
 从 C++ 线程与锁的原语出发，理清 ROS2 中 Wait Set、Executor、Callback Group 与 Service Future 的真实调度边界，区分回调组死锁与互斥锁死锁。

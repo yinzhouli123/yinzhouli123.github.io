@@ -3,10 +3,8 @@ title: "Controller 执行调度与控制数据流"
 summary: "追踪 ControllerManager::update() 独立频率调度、同步/异步控制器差异、LoanedCommandInterface 与停用残留值。"
 category: "控制与实时"
 date: "2026-12-06"
-order: 6
+order: 7
 readingTime: 2
-shortTitle: "Controller 执行与数据流"
-spineColor: "#c15f3c"
 ---
 
 追踪 `ControllerManager::update()` 内部各控制器的调度节拍、同步与异步控制器差异、`LoanedCommandInterface` 写入语义，以及命令最终如何落到 `ControllerManager::write()`。

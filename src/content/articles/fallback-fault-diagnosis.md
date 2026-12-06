@@ -3,10 +3,8 @@ title: "Fallback Controller 与故障传播诊断"
 summary: "区分 Chain 故障传播与资源冲突两类停用原因，提供 Fallback 激活失败后的五层安全核查清单。"
 category: "控制与实时"
 date: "2026-12-06"
-order: 8
+order: 9
 readingTime: 3
-shortTitle: "Fallback 与故障诊断"
-spineColor: "#c15f3c"
 ---
 
 梳理 `ros2_control` 中控制器故障触发 Fallback 的完整链路，重点区分 **Chain 故障传播** 与 **资源冲突** 两类停用原因，并给出故障后的五层安全核查清单。

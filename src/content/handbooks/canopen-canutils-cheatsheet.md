@@ -3,7 +3,7 @@ title: "CANopen + can-utils 高密度速查"
 summary: "SocketCAN 接口配置、NMT/PDO/SDO 报文结构与 candump/cansend 现场抓包速查。"
 category: "现场总线与驱动"
 date: "2026-12-04"
-order: 18
+order: 10
 readingTime: 16
 shortTitle: "CANopen 与 can-utils"
 spineColor: "#4a6b82"

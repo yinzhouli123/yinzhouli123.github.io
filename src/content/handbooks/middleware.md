@@ -3,7 +3,7 @@ title: "ROS2 中间件与底盘通信排查"
 summary: "整理 DDS 发现机制、QoS 兼容性匹配、域隔离与底盘通信断连的逐层诊断顺序。"
 category: "通信与调度"
 date: "2026-12-04"
-order: 9
+order: 1
 readingTime: 17
 shortTitle: "DDS 与 ROS2 中间件"
 spineColor: "#2b7a6c"

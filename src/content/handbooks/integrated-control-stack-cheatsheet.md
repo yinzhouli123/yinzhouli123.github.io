@@ -3,7 +3,7 @@ title: "ros2_control + CANopen + EtherCAT 综合速查"
 summary: "把上层控制周期、双速率快照交接与底层现场总线驱动状态机串成端到端排障视图。"
 category: "控制与实时"
 date: "2026-12-04"
-order: 15
+order: 7
 readingTime: 11
 shortTitle: "通信与控制栈综合速查"
 spineColor: "#c15f3c"

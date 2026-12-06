@@ -3,7 +3,7 @@ title: "ROS2 日常速记"
 summary: "colcon 构建、Overlay/Underlay 环境叠加、常用 CLI 排障与日常开发高频命令速查。"
 category: "通信与调度"
 date: "2026-12-04"
-order: 12
+order: 4
 readingTime: 6
 shortTitle: "ROS2 工作空间与命令"
 spineColor: "#2b7a6c"

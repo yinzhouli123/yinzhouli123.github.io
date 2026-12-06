@@ -3,10 +3,8 @@ title: "Hardware Interface 与 ResourceManager"
 summary: "梳理硬件插件生命周期、State/Command Interface 借用规则、rw_rate 节拍与读写错误处理。"
 category: "控制与实时"
 date: "2026-12-06"
-order: 4
+order: 5
 readingTime: 2
-shortTitle: "Hardware Interface 与 RM"
-spineColor: "#c15f3c"
 ---
 
 梳理 `ros2_control` 中硬件插件的生命周期、`ResourceManager` 的资源托管模型、`StateInterface` / `CommandInterface` 的归属语义，以及 `rw_rate` 与读写错误处理。

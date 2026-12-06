@@ -3,7 +3,7 @@ title: "ROS2 Jazzy ros2_control 高密度速查"
 summary: "Jazzy 版本的硬件插件、State/Command Interface、URDF 标签与控制器配置速查。"
 category: "控制与实时"
 date: "2026-12-04"
-order: 14
+order: 6
 readingTime: 17
 shortTitle: "ros2_control 硬件接口"
 spineColor: "#c15f3c"

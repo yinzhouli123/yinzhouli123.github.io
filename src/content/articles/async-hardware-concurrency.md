@@ -3,10 +3,8 @@ title: "Async Hardware 与并发数据交接"
 summary: "对比 SYNCHRONIZED / DETACHED / SELF_PACED 异步模式，厘清 Data Race、快照一致性与数据新鲜度三层边界。"
 category: "控制与实时"
 date: "2026-12-06"
-order: 5
+order: 6
 readingTime: 3
-shortTitle: "Async Hardware 并发交接"
-spineColor: "#c15f3c"
 ---
 
 针对慢速或易阻塞的硬件设备，拆解 `ros2_control` 的异步硬件调度模式、`AsyncFunctionHandler` 线程交接机制，以及 Data Race、一致性（Snapshot）与新鲜度（Freshness）三层边界。

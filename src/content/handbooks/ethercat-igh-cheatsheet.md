@@ -3,7 +3,7 @@ title: "EtherCAT + IgH CLI 高密度速查"
 summary: "EtherCAT 状态机（INIT/PREOP/SAFEOP/OP）、PDO/SDO 映射与 IgH 主站命令行诊断。"
 category: "现场总线与驱动"
 date: "2026-12-04"
-order: 17
+order: 9
 readingTime: 13
 shortTitle: "EtherCAT 与 IgH"
 spineColor: "#4a6b82"

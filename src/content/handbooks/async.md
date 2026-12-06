@@ -3,7 +3,7 @@ title: "状态机与异步录制"
 summary: "拆解主线程状态归属、任务编号守卫、取消竞态与迟到完成事件的隔离验证。"
 category: "通信与调度"
 date: "2026-12-04"
-order: 10
+order: 2
 readingTime: 6
 shortTitle: "异步状态机与事件取消"
 spineColor: "#2b7a6c"

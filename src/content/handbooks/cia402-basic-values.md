@@ -3,7 +3,7 @@ title: "CiA 402 基本值速查"
 summary: "伺服驱动器 Controlword（0x6040）、Statusword（0x6041）位定义与使能状态转移表。"
 category: "现场总线与驱动"
 date: "2026-12-04"
-order: 19
+order: 11
 readingTime: 4
 shortTitle: "CiA 402 状态字速查"
 spineColor: "#4a6b82"
