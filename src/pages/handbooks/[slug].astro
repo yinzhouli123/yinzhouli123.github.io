@@ -12,6 +12,10 @@ export async function getStaticPaths() {
 
 const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
+const lookup = entry.data.lookup;
+const section = headings.find((heading) => heading.text === lookup.section);
+if (!section) throw new Error(`手册 ${entry.id} 缺少章节：${lookup.section}`);
+
 ---
 
 <ReadingLayout
@@ -22,7 +26,16 @@ const { Content, headings } = await render(entry);
   readingTime={entry.data.readingTime}
   sectionLabel="工程书架"
   sectionHref="/handbooks/"
+  pageId={`${entry.collection}/${entry.id}`}
   headings={headings}
 >
+  <section slot="lookup" class="quick-reference" aria-labelledby="lookup-task">
+    <h2 id="lookup-task">{lookup.task}</h2>
+    <dl>{lookup.checks.map(({ key, reading }) => <>
+      <dt><code>{key}</code></dt>
+      <dd>{reading}</dd>
+    </>)}</dl>
+    <a href={`#${section.slug}`}>详见「{section.text}」</a>
+  </section>
   <Content />
 </ReadingLayout>

@@ -1,17 +1,18 @@
 ---
 title: "ROS2 日常速记"
-summary: "colcon 构建、Overlay/Underlay 环境叠加、常用 CLI 排障与日常开发高频命令速查。"
+summary: "源码改了，节点运行的还是旧版？在启动节点的终端查包前缀，核对 Jazzy underlay、工作空间 overlay 和配置文件位置。"
 category: "通信与调度"
 date: "2026-12-04"
 order: 4
 readingTime: 6
 shortTitle: "ROS2 工作空间与命令"
 spineColor: "#2b7a6c"
+lookup: {"task": "刚编译的包为何仍运行旧版本？", "section": "source 与工作空间", "checks": [{"key": "ros2 pkg prefix example_driver", "reading": "把示例包名换成目标包，在启动节点的 shell 中查看安装前缀。"}, {"key": "underlay → overlay", "reading": "Jazzy 环境先加载系统 setup.bash，再加载工作空间的 install/setup.bash，核对前缀里的可执行文件。"}]}
 ---
 
 ## source 与工作空间
 
-同一个包同时安装在系统和本地 overlay 时，源码已改、可执行程序仍旧，是两件可以同时发生的事。在实际启动节点的终端执行 ros2 pkg prefix 包名，确认选中的安装前缀，再核对该前缀中的可执行文件。另开一个已 source 的终端只能验证新终端的环境。
+同一个包同时安装在系统和本地 overlay 时，源码已改、可执行程序仍旧，是两件可以同时发生的事。在实际启动节点的终端执行 `ros2 pkg prefix 包名`，确认选中的安装前缀，再核对该前缀中的可执行文件。另开一个已 source 的终端只能验证新终端的环境。
 
 <p>source 在当前 shell 执行脚本，才能保留环境变化；直接执行脚本的子进程不会回写父 shell 环境。setup 脚本通过环境 hook 配置包索引、库和 Python 等搜索路径，具体内容由安装布局和包决定。</p>
 
@@ -70,22 +71,20 @@ ros2 bag play my_bag/ --remap /can0/receive:=/can1/receive # 重映射
 ### 话题查看
 
 ```bash
-ros2 bag info my_bag/
+ros2 bag info my_bag/  # 核对录到的话题、类型与消息数
 ```
 
-<p><code>ros2 bag record -e</code> 使用正则，不是 shell glob；如匹配 /can 开头的话题，使用 <code>-e '^/can.*'</code>。回放控制话题前确认测试对象与输出路径。</p>
+<p><code>ros2 bag record -e</code> 使用正则，不是 shell glob；如匹配以 <span class="ros-topic">/can</span> 开头的话题，使用 <code>-e '^/can.*'</code>。回放控制话题前确认测试对象与输出路径。</p>
 
 ## 包与配置文件路径
 
-<blockquote>
-<p>不要依赖 <code>$CWD</code> 或相对路径。运行时工作目录不可控。</p>
-</blockquote>
+<span id="为什么相对路径危险"></span>
 
-<hr/>
+同一个相对路径会随启动环境改变：从用户 shell、systemd 或容器启动时，工作目录可能不同。读包内配置时先定位已安装的包，再拼上包内路径。
 
-## C++ 侧
+### C++ 侧
 
-### 1. ament_index_cpp::get_package_share_directory()
+#### 1. ament_index_cpp::get_package_share_directory()
 
 <p>找 <code>share/</code> 下的配置文件、yaml、launch 等。</p>
 
@@ -103,7 +102,7 @@ auto path = ament_index_cpp::get_package_share_directory("example_driver")
 install(DIRECTORY config DESTINATION share/${PROJECT_NAME})
 ```
 
-### 2. ament_index_cpp::get_package_prefix()
+#### 2. ament_index_cpp::get_package_prefix()
 
 <p>找包的完整 install 根目录（<code>install/&lt;pkg&gt;/</code> 或 <code>/opt/ros/jazzy</code> 等共享前缀）：</p>
 
@@ -117,7 +116,7 @@ auto prefix = ament_index_cpp::get_package_prefix("example_driver");
 
 <p>常用于找可执行文件、lib 目录下的脚本。</p>
 
-### 3. declare_parameter 默认值
+#### 3. declare_parameter 默认值
 
 <p>不在代码里写死相对路径，用 parameter 让 launch 文件传入：</p>
 
@@ -132,9 +131,9 @@ node_->declare_parameter(
 
 <hr/>
 
-## Python 侧（launch 文件）
+### Python 侧（launch 文件）
 
-### 4. ament_index_python
+#### 4. ament_index_python
 
 ```python
 import os
@@ -146,7 +145,7 @@ pkg_share = get_package_share_directory("example_app")
 base = os.path.join(pkg_share, "ros_control_config", "master_general_config.yaml")
 ```
 
-### 5. launch 的 FindPackageShare 替代
+#### 5. launch 的 FindPackageShare 替代
 
 ```python
 from launch.substitutions import PathJoinSubstitution
@@ -158,7 +157,7 @@ PathJoinSubstitution([FindPackageShare("example_robot_description"), "urdf", "ex
 
 <hr/>
 
-## 常见绝对路径对照
+### 常见绝对路径对照
 
 <table>
 <thead>
@@ -199,37 +198,31 @@ PathJoinSubstitution([FindPackageShare("example_robot_description"), "urdf", "ex
 
 <hr/>
 
-## 为什么相对路径危险
-
-```cpp
-// ❌ 危险
-std::ifstream ifs("config/example_config.conf");
-
-// 运行时工作目录可能是:
-//   /home/user/                    → 找不到
-//   /                              → 找不到
-//   /opt/ros/jazzy/share/example_driver/  → 碰巧找到（不可靠）
-```
-
-<p>ROS2 的进程工作目录取决于启动环境——Container 启动、systemd 拉起、docker 入口，<code>$CWD</code> 都不一样。用 <code>ament_index_cpp</code> 从 install 目录结构反查，和部署位置无关。</p>
-
 ## DDS、QoS 与同机通信
 
 rclcpp 与 rclpy 是客户端库，经 rcl 和 RMW 接口连接具体中间件。Cyclone DDS 是可选的 DDS 实现；安装对应 RMW 后，可在启动节点的 shell 中选择它。
 
 ```bash
-export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp  # 对此 shell 后续启动的进程生效
 ```
 
-消息经过需要序列化的传输路径时，发送端将消息编码为字节流，接收端再解码。排查同机传输的开销，要区分序列化、内存复制以及实际传输路径。
+经过序列化路径时，发送端把消息编码为字节流，接收端解码。估算同机传输开销，先区分同进程与跨进程，再查实际复制了几次。
 
-<p>消息布局与类型扩展规则不能单独保证 memcpy 或零拷贝，需核对 RMW/DDS 版本、类型支持、共享内存与 loaned-message 路径。</p>
+<span id="iceoryx-与同机通信"></span>
 
-## iceoryx 与同机通信
-
-<p>iceoryx 是共享内存通信项目，不是 ROS2 默认中间件。同机 ROS 通信是否经过 UDP、是否复制，取决于 RMW 实现和配置；rclcpp intra-process 是同一进程内的另一条机制，不能与跨进程共享内存混称。使用时核对版本与实际数据路径，不以“同机”推断必然零拷贝。</p>
+同一进程可使用 rclcpp intra-process；跨进程则要看 RMW 选择了 UDP 还是共享内存。iceoryx 是共享内存项目。要判断是否零拷贝，核对 RMW/DDS 版本、类型支持以及共享内存和 loaned-message 的实际路径，单看消息布局或 RMW 名称不足以确定。
 
 <p>依据：ROS2 intra-process 设计 [4]。</p>
+
+<section class="takeaway" aria-labelledby="takeaways" id="takeaway">
+
+## Takeaways
+
+- 源码改了却仍运行旧节点，在启动它的终端读包前缀，再查安装目录里的程序与配置。
+- 回放缺少数据时，先用 bag info 核对记录中的话题和消息数，再查回放过滤与重映射。
+- 同机通信的复制次数取决于实际选用的传输路径；仅凭 RMW 名称还不能断定零拷贝。
+
+</section>
 
 ## 参考资料
 

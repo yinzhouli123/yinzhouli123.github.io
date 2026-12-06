@@ -1,19 +1,20 @@
 ---
 title: "ros2_control + CANopen + EtherCAT 综合速查"
-summary: "把上层控制周期、双速率快照交接与底层现场总线驱动状态机串成端到端排障视图。"
+summary: "控制日志里少了一拍反馈，是总线丢帧吗？对齐通信和控制的节拍，用快照序号追踪 CANopen 或 EtherCAT 上的一次收发。"
 category: "控制与实时"
 date: "2026-12-04"
 order: 7
-readingTime: 11
+readingTime: 10
 shortTitle: "通信与控制栈综合速查"
 spineColor: "#c15f3c"
+lookup: {"task": "控制器读到跳号，哪一侧能证明丢帧？", "section": "健康控制周期：不同频率也能正常协作", "checks": [{"key": "1 kHz / 500 Hz", "reading": "示例中总线每 1 ms 提交一次，控制器每 2 ms 读取一次。两者同相位且先提交后读取。"}, {"key": "100 → 102", "reading": "控制侧连续两次读取可以跳过 101。回查总线侧相邻交换的反馈序号，才能区分采样跳号与通信缺帧。"}]}
 ---
 
 <p class="muted">高密度总图 · ROS2 Jazzy ros2_control × CANopen/can-utils × EtherCAT/IgH</p>
 
 ## 三个模块放在一起：从正常启动到正常停机
 
-<p class="goal">总原则：总线决定证据如何运输，CiA 402 决定驱动器功率/运动状态，ros2_control 决定软件生命周期和 read/update/write；三层必须同时健康，但不能互相替代。</p>
+> 总线记录回答数据怎样送达，CiA 402 状态字回答驱动走到哪一步，ros2_control 状态回答哪一层软件已经就绪。沿同一拍把三处记录对上。
 
 ## 一张端到端图
 
@@ -93,22 +94,16 @@ Controller:   UNCONFIGURED ⇄ INACTIVE ⇄ ACTIVE
 
 ## 健康控制周期：不同频率也能正常协作
 
-下图设通信为 1 kHz、控制为 500 Hz，两条时间线同相位。若在同一时刻触发，控制侧能否取到这一拍，还取决于通信线程是否已提交快照。沿控制侧的两次 read() 往回找最近一次完成的总线交换，中间可能出现一批从未被控制器取用的反馈。再沿总线侧相邻两次发送往回找 write()，同一目标可能被发送两次。举个构造例子，若 0、1、2 ms 分别提交反馈 100、101、102，控制侧在 0 和 2 ms 的提交之后读，就会读到 100、102。控制日志里少了 101，可以由采样节拍解释。若要判断通信本身是否掉帧，还要去发送和接收两端核对序号。
+构造例中，通信为 1 kHz，控制为 500 Hz，两条时间线同相位。同一时刻触发时，下例约定先提交反馈，再由控制侧读取。
 
-![在同相位的构造示例中，通信每毫秒运行一次，控制每两毫秒读取最新合格快照。](/figures/two-rates.svg)
+- **通信侧提交**　0、1、2 ms 依次提交序号 100、101、102。
+- **控制侧读取**　0 和 2 ms 各取最新快照，因此只读到 100、102。
 
-```
-示例：EtherCAT/CANopen 通信 1000 Hz，controller_manager 500 Hz
+控制日志缺少 101，按这两个节拍就能解释。要判总线掉帧，还需比对收发两端的序号。反过来看命令，从总线相邻两次发送追到最近一次 `write()`，也可能发现发出的是同一目标。
 
-通信每 1 ms：收反馈 → 完整快照 seq 1000,1001,...；取最新 command → 发 Output/RPDO
-控制每 2 ms：read 最新完整快照 → update(actual period≈2 ms) → write 最新 command
+![本例中，总线通信和控制循环同时起步。总线每 1 ms 更新一次反馈，控制循环每 2 ms 读取当时最新的合格快照。](/figures/two-rates.svg)
 
-正常现象：
-• 控制器不会消费每一个通信样本，只取当时最新合格快照。
-• 同一个 controller command 可能被发送两个通信周期。
-• 若控制快于通信，一份合格 state snapshot 可被重复读取数次。
-• “重复”本身不是错误；关键是 age、sequence、完整性和项目 timeout。
-```
+如果控制反而快于通信，同一份反馈会被读取几次。判断能否继续使用，查该批的序号、完整性、年龄与项目超时阈值。下表沿同一拍列出各层留下的证据。
 
 <table>
 <thead><tr><th>层</th><th>健康输入</th><th>健康输出</th><th>关键证据</th></tr></thead>
@@ -200,34 +195,16 @@ FINALIZED ≠ 零速 ≠ 抱闸 ≠ 电源隔离
 9. 安全链：stop/rollback/STO/抱闸/零速/电源隔离分别确认
 ```
 
-## 基本原则与查表参数
+<section class="takeaway" aria-labelledby="takeaways" id="基本原则与查表参数">
+<div id="takeaway"></div>
 
-<table>
-<thead><tr><th>建议真正记住</th><th>需要时查表</th></tr></thead>
-<tbody>
-<tr><td>完整 read → state → update → command → write 主链</td><td>全部 CLI 选项和过滤 mask</td></tr>
-<tr><td>NMT/ESM/CiA402/ros2_control 是不同状态机</td><td>每个默认 CAN-ID 与 SDO command specifier</td></tr>
-<tr><td>RPDO/Output 出，TPDO/Input 进</td><td>所有对象 index、模式编号、厂商位</td></tr>
-<tr><td>完整、新鲜、同批快照才可发布</td><td>具体 timeout 数值、单位和缩放</td></tr>
-<tr><td>read 管反馈，write 管命令交接/发送故障</td><td>IgH 每个低层 register/SII 命令</td></tr>
-<tr><td>发送、接收、应用、运动是四级证据</td><td>厂商错误码与 abort code 表</td></tr>
-<tr><td>软件状态不等于 STO/零速/抱闸/断电</td><td>设备专用安全时序</td></tr>
-</tbody>
-</table>
+## Takeaways
 
-<details>
+- 控制日志少一拍，先对照通信与控制频率、快照序号和采样年龄，再判定丢帧。
+- 发出目标后，在当前设备的映射表里找回相应反馈。对象号、单位、缩放按 EDS/DCF 或 ESI 与驱动手册核对。
+- 停车后分别确认命令交接、驱动状态和实际运动；垂直轴还要按设备方案确认抱闸。
 
-<summary>从五个方面复盘本次排障</summary>
-
-<ol>
-<li><strong>正常主线：</strong>哪一步不知道为什么需要？</li>
-<li><strong>名词：</strong>哪个词仍然无法形成物理画面？</li>
-<li><strong>状态机：</strong>哪些状态仍会混淆？</li>
-<li><strong>工具：</strong>哪条命令不知道输出怎么读？</li>
-<li><strong>项目落地：</strong>依驱动器、主站与实现版本核对的参数</li>
-</ol>
-
-</details>
+</section>
 
 ## 参考资料
 

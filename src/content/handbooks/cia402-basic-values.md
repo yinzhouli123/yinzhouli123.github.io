@@ -1,21 +1,22 @@
 ---
 title: "CiA 402 基本值速查"
-summary: "伺服驱动器 Controlword（0x6040）、Statusword（0x6041）位定义与使能状态转移表。"
+summary: "驱动器收到了使能命令，现在处于哪一步？对照 0x6040 控制字与 0x6041 状态字，按掩码判定 CiA 402 状态。"
 category: "现场总线与驱动"
 date: "2026-12-04"
 order: 11
-readingTime: 4
+readingTime: 3
 shortTitle: "CiA 402 状态字速查"
 spineColor: "#4a6b82"
+lookup: {"task": "轴是否已使能？", "section": "Statusword 状态解码", "checks": [{"key": "Statusword & 0x006F", "reading": "读取 0x6041 的值再取掩码。示例读数 0x0427 与 0x006F 按位与得到 0x0027，对应 Operation enabled。"}, {"key": "bit 10", "reading": "保存原始状态字。0x0427 比 0x0027 多置的这一位，要结合工作模式与驱动手册解释。"}]}
 ---
 
 <p class="muted">适用于 CANopen 与 EtherCAT CoE 的 CiA 402 驱动器</p>
 
-## CiA 402 常用基本值
-
-<p class="goal">这是一张工作速查表，不是一次性背诵任务。基本值来自 controlword 的状态机位；实际项目仍以驱动器手册为准。</p>
+<span id="cia-402-常用基本值"></span>
 
 ## 两个相邻对象
+
+把每次状态请求与随后读到的驱动反馈配对。
 
 <table>
 <thead><tr><th>对象</th><th>方向</th><th>用途</th></tr></thead>
@@ -51,7 +52,9 @@ spineColor: "#4a6b82"
 
 ## Statusword 状态解码
 
-读数示例：0x0427 与 0x0027 的原始值不同，但分别与 0x006F 按位与，结果均为 0x0027，因而在下表中都匹配 Operation enabled。0x0427 多出的 0x0400 对应 bit 10。这一位在状态掩码之外，其意义要结合设备和当前工作模式解释。保留原始字供后续解释，同时用掩码结果判定状态。
+构造例中，同一轴有两个候选状态字：0x0027 和 0x0427。按下表 Operation enabled 行的掩码 0x006F 筛选，两者都得到 0x0027。
+
+保留原始字。后者多出的 0x0400 是 bit 10，位于状态掩码之外，要结合设备和当前模式解释。
 
 <table>
 <thead><tr><th>状态</th><th>用于筛选的掩码</th><th>筛选结果应等于</th></tr></thead>
@@ -68,16 +71,6 @@ spineColor: "#4a6b82"
 </table>
 
 <p>判断方式：先计算 <code>filtered = statusword &amp; mask</code>，再检查 <code>filtered == 表中结果</code>。表中最后一列不是要发送的命令，也不是完整 statusword，只是筛选后用于识别状态的图案。这不替代帧有效性、新鲜度、轴号、warning 或机械安全检查。</p>
-
-<details>
-
-<summary>30 秒自测</summary>
-
-<p>正向三个基本值是什么？回滚三个基本值是什么？Operation enabled 的掩码与期望值是什么？</p>
-
-<p><strong>答案：</strong><code>06 → 07 → 0F</code>；<code>07 → 06 → 00</code>；<code>0x006F / 0x0027</code>。</p>
-
-</details>
 
 <p>来源：CiA 402 官方简介 [1]；公开位表对照 Synapticon Controlword [2] 与 Synapticon Statusword [3]。</p>
 

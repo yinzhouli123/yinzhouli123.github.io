@@ -1,0 +1,21 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  book: CollectionEntry<'handbooks'>;
+  tasks?: string;
+  keywords?: string;
+}
+const { book, tasks, keywords = '' } = Astro.props;
+const { title, shortTitle, category, summary, lookup } = book.data;
+const search = [title, shortTitle, category, summary, keywords, lookup.task,
+  ...lookup.checks.flatMap(({ key, reading }) => [key, reading])].join(' ').toLowerCase();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<li data-tasks={tasks} data-search={tasks ? search : undefined}>
+  <a class="handbook-row" href={`${base}/handbooks/${book.id}/`}>
+    <span class="lookup-topic"><small>{category}</small><strong>{shortTitle ?? title}</strong></span>
+    <span class="lookup-task">{lookup.task}</span>
+    <span class="lookup-keys">{lookup.checks.map(({ key }) => <code class="lookup-key">{key}</code>)}</span>
+  </a>
+</li>

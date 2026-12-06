@@ -1,19 +1,28 @@
 ---
 title: "EtherCAT 与 SocketCAN 命令行速查"
-summary: "汇集 EtherCAT 主站、ip link、can-utils 等现场联调一线高频命令行操作。"
+summary: "轴状态不更新，先运行哪条命令？按主站和环位置选择 IgH 查询，或按 SocketCAN 接口过滤数据帧，先确认反馈来自哪台设备。"
 category: "现场总线与驱动"
 date: "2026-12-04"
 order: 12
 readingTime: 5
 shortTitle: "现场总线命令行工具"
 spineColor: "#4a6b82"
+lookup: {"task": "只看 can0 上的 0x703 标准数据帧", "section": "SocketCAN 接口与 can-utils", "checks": [{"key": "candump can0,703:C00007FF", "reading": "掩码同时检查 11 位标识符、扩展帧和远程帧标志。过滤后只能看到匹配的数据帧。"}, {"key": "DLC / data", "reading": "要确认节点 3 的 heartbeat，再核对长度、状态字节和到达间隔。"}]}
 ---
 
 <p class="muted">现场总线命令行速查 · IgH/EtherLab 1.6 · Linux SocketCAN/can-utils</p>
 
 ## 现场总线工具的适用层次
 
-<p class="goal">遇到多台主站或重复型号的驱动器，先用 <code>ethercat master</code>、<code>ethercat slaves -m 0</code> 确认目标主站与环位置，再把所选主站和位置带入后续的只读查询。这里的 0 是示例主站编号。任何会改变从站状态、对象字典、寄存器、SII 或向 CAN 总线发帧的命令，都先确认设备、轴号和安全条件。</p>
+多台主站可能挂着相同型号的驱动器。先固定主站和环位置，再把同一组选址带进只读查询。
+
+```bash
+ethercat master             # 盘点主站
+ethercat slaves -m 0        # 示例主站 0，核对实际环位置
+ethercat pdos -m 0 -p 2     # 示例环位置 2，读取这台从站的映射
+```
+
+> 改从站状态、写对象或向 CAN 发帧前，按现场方案确认目标设备、轴号与安全条件。
 
 ## IgH / EtherLab ethercat
 
@@ -64,7 +73,7 @@ spineColor: "#4a6b82"
 
 ## 工具选择与核查顺序
 
-面对“轴状态不更新”，先明确承载这条反馈的总线。SocketCAN 上观察到某个 CAN-ID 后，要结合节点配置与 PDO 映射解释载荷；在 IgH 系统上则核对从站位置、过程数据映射和 domain 状态。两条路径最终都要落到同一问题：应用读到的字段，是否来自预期轴的本次有效反馈？
+轴状态不更新时，先确认这根轴走哪条总线，再判断应用读到的字段是否来自该轴的本次有效反馈。
 
 <ol>
 <li>确认轴的身份与物理位置，记录对应的 SocketCAN 接口与 Node-ID，或 IgH 主站与环位置。</li>

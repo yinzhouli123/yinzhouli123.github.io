@@ -1,12 +1,13 @@
 ---
 title: "GitLab CI、Runner 与跨架构构建"
-summary: "整理 .gitlab-ci.yml 流水线、Runner 执行器配置以及 ARM64/x86 跨架构镜像构建。"
+summary: "流水线卡在 pending，或构建成功却跑不起来？分别查 Runner 标签、needs 和 artifacts，再核对镜像平台与 ELF 架构。"
 category: "构建与部署"
 date: "2026-12-04"
 order: 14
-readingTime: 4
+readingTime: 5
 shortTitle: "GitLab CI 与跨架构构建"
 spineColor: "#7a6a53"
+lookup: {"task": "测试任务成功，实际跑了哪些用例？", "section": "最小依赖示例", "checks": [{"key": "ctest --test-dir build -N", "reading": "在测试 job 中列出用例，与预期名称逐项核对。先确认该 job 已下载构建产物。"}, {"key": "--no-tests=error", "reading": "CTest 3.22 的测试命令加上此选项后，零个测试会返回非零退出码。"}]}
 ---
 
 ## Pipeline 与 job
@@ -60,10 +61,14 @@ build_core:
 test_core:
   stage: test
   needs: [build_core]
-  script: ["ctest --test-dir build --output-on-failure"]
+  script: ["ctest --test-dir build --output-on-failure --no-tests=error"]
 ```
 
-<p>顺着示例读一次文件流。build_core 在自己的工作目录生成 build/，artifacts.paths 让 Runner 把该目录作为这个 job 的产物上传。test_core 在自己的执行环境中启动；示例中的 needs 指向 build_core，按该写法会下载它的产物，ctest 才能在 build/ 下查找测试。若删去产物声明，依赖关系仍可满足，但目录没有通过这条路径交付。若给该条 needs 设 artifacts: false，Runner 会等待依赖但跳过下载；应同时核对产物保留期限。构建目录还要能在测试环境复用，尤其要核对工具、路径和二进制架构。</p>
+示例使用 CTest 3.22，项目已注册测试。`test_core` 要在自己的工作目录里拿到 `build_core` 生成的 `build/`，才能运行这些用例。
+
+1. **构建端**　`artifacts.paths` 指定 Runner 应上传的目录。删掉产物声明，任务间的依赖仍可满足，目录却不会通过这条路径交付。
+2. **测试端**　本例的 `needs` 会等待构建并下载其产物。若设置 `artifacts: false`，Runner 会跳过下载。检查产物是否过期，以及测试环境的工具、路径和二进制架构能否复用该目录。
+3. **用例数**　先用 `ctest --test-dir build -N` 核对预期用例。实际测试时，`--no-tests=error` 让零用例以非零状态退出。
 
 ## 架构名称对照
 
@@ -91,14 +96,14 @@ test_core:
 
 ## 宿主、镜像与二进制
 
-<p>编译器是一个要在 Runner 上运行的程序，它生成的文件则要在目标机上运行。这是两个独立的架构要求。若在 x86_64 Runner 上用交叉工具链构建 arm64 程序，构建成功证明工具链能在 Runner 上工作；若同一个 Runner 随即直接运行目标二进制，CPU 仍需能执行该指令集，或环境须提供相应模拟支持。依次核对执行环境、镜像元数据与实际 ELF。即使架构一致，目标机缺少 ELF 声明的动态加载器也可能无法启动。</p>
+x86_64 Runner 上的交叉编译器可以生成 arm64 程序。构建成功后若仍在这个 Runner 上运行测试，主机还需能执行目标指令集，或具备模拟支持。依次核对宿主、镜像和 ELF；即使架构相符，目标环境缺少动态加载器也会启动失败。
 
-## 检查命令
+<span id="检查命令"></span>
 
 ```bash
-uname -m
-docker image inspect --format '{{.Os}}/{{.Architecture}}' IMAGE
-file PATH_TO_BINARY
+uname -m  # 当前执行环境报告的机器架构
+docker image inspect --format '{{.Os}}/{{.Architecture}}' IMAGE  # 镜像声明的系统与平台
+file PATH_TO_BINARY  # 构建产物的实际文件类型和目标架构
 readelf -l PATH_TO_BINARY | grep interpreter  # 动态链接 ELF 的加载器路径
 ```
 
@@ -139,6 +144,18 @@ readelf -l PATH_TO_BINARY | grep interpreter  # 动态链接 ELF 的加载器路
 
 <p>在 Runner 上测试通过，只证明该次测试所在的执行环境。验收目标平台时，还需记录选择的镜像平台、目标程序架构及目标端运行结果。</p>
 
+回看一个绿色 job，还要追到测试记录：
+
+<section class="takeaway" aria-labelledby="takeaways" id="takeaway">
+
+## Takeaways
+
+- 调度问题看 job 是否创建、依赖是否完成，以及匹配 tags 的 Runner 是否有空位。
+- 产物传递看 test 工作目录内实际取得的文件，核对其架构与解释器路径。
+- 测试通过时记录执行平台与用例数；交叉构建或模拟执行之后，目标机运行仍需单独验证。
+
+</section>
+
 ## 参考资料
 
-<ol><li><a href="https://docs.gitlab.com/ci/yaml/">GitLab · CI/CD YAML syntax</a>　job 依赖、产物传递与 tags 配置</li><li><a href="https://docs.gitlab.com/ci/runners/">GitLab · Runners</a>　执行器、Runner 类型与调度条件</li></ol>
+<ol><li><a href="https://docs.gitlab.com/ci/yaml/">GitLab · CI/CD YAML syntax</a>　job 依赖、产物传递与 tags 配置</li><li><a href="https://docs.gitlab.com/ci/runners/">GitLab · Runners</a>　执行器、Runner 类型与调度条件</li><li><a href="https://cmake.org/cmake/help/v3.22/manual/ctest.1.html">CTest 3.22 · 测试枚举与无测试时的退出状态</a></li></ol>

@@ -63,5 +63,6 @@ flowchart TB
 | **Available** | `ResourceManager` 中的接口状态 | 该 Reference Interface 当前是否开放给其他控制器申领 |
 | **Claim** | 上游控制器的独占所有权 | 某个上游控制器是否已经成功独占并绑定了该 Reference Interface |
 
-> [!TIP]
-> 看一条 A → B 的链。A 可从外部订阅，因此 A 自己的 chained mode 可以为 false；与此同时，A 可以申领 B 导出的参考接口，给 B 提供输入。判断谁控制谁，要先看当前查询的是哪一个实例。
+回到接口归属。看一条 A → B 的链。A 可从外部订阅，因此 A 自己的 chained mode 可以为 false；与此同时，A 可以申领 B 导出的参考接口，给 B 提供输入。
+
+因此读切换失败的现场记录时，要把三个名字写在一起：停用的是哪个实例，要释放哪个接口，最后是谁持有它。

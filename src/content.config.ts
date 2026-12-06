@@ -13,6 +13,11 @@ const articleSchema = z.object({
 const handbookSchema = z.object({
   title: z.string(),
   shortTitle: z.string().optional(),
+  lookup: z.object({
+    task: z.string(),
+    section: z.string(),
+    checks: z.array(z.object({ key: z.string(), reading: z.string() })).min(1),
+  }),
   summary: z.string(),
   category: z.string(),
   date: z.string(),

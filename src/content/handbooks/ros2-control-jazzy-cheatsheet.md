@@ -1,19 +1,20 @@
 ---
 title: "ROS2 Jazzy ros2_control 高密度速查"
-summary: "Jazzy 版本的硬件插件、State/Command Interface、URDF 标签与控制器配置速查。"
+summary: "硬件接口已激活，读到的还是旧值？在 Jazzy 中核对接口归属、快照序号和时间戳，分清采样时刻、接收时刻与命令提交。"
 category: "控制与实时"
 date: "2026-12-04"
 order: 6
 readingTime: 16
 shortTitle: "ros2_control 硬件接口"
 spineColor: "#c15f3c"
+lookup: {"task": "反馈读起来很新，采样也足够新吗？", "section": "状态快照契约", "checks": [{"key": "received_at", "reading": "同一主机时钟上，100 ms 收到、102 ms 读取，只能得到接收后经过 2 ms。"}, {"key": "sequence/batch", "reading": "核对各轴是否同批。要限制最老样本的年龄，还需要与读取时刻可比较的采样时戳。"}]}
 ---
 
 <p class="muted">高密度速查 · ROS2 Jazzy · ros2_control 真机 SystemInterface</p>
 
 ## ros2_control：生命周期、周期链与实时边界
 
-<p class="goal">正常基线：硬件被正确配置和激活，通信线程持续提供完整新鲜状态，controller 使用实际 period 更新，write 有界交接命令，发送结果与故障按层传播。</p>
+配置或激活完成后，沿一拍追踪：读入哪份反馈，控制器按多长的 period 更新，最后交出了哪条命令。
 
 ## 所有权与数据流
 
@@ -205,7 +206,9 @@ read()：
 </tbody>
 </table>
 
-<p>设主机在 100 ms 收到一批反馈，在 102 ms 读取，能算出的是收到后经过了 2 ms。即使这一项合格，也可能读到总线之前已滞留的样本。若控制器还要求限制测量年龄，应保留可比较的采样时戳，另行检查最老样本。只有接收时戳时，应将可观测量标为接收间隔或接收后经过时间。</p>
+设主机在 100 ms 收到一批反馈，在 102 ms 读取。用同一主机时钟相减，接收后经过了 2 ms。
+
+样本在接收前可能已经滞留。若控制器还要限制测量年龄，需保留可比较的采样时戳，检查最老样本；只有接收时戳时，记录应写明“距上次接收”或“接收间隔”。
 
 ## 命令交接与发送证据
 
@@ -322,12 +325,7 @@ controller command interfaces
 
 <p>它在自己的 <code>update()</code> 阶段读取状态、准备发布交接；实际 ROS 发布可由实时发布工具的非实时线程完成。</p>
 
-<ul>
-<li>它也消耗控制循环时间。</li>
-<li>运动控制器不会因“更重要”而自动获得执行优先级。</li>
-<li>发布少一次，不等于控制少执行一次。</li>
-<li>状态话题频率不直接代表控制频率。</li>
-</ul>
+广播器占用本拍预算，运动控制器也不会自动获得更高执行优先级。若状态话题少了一次发布，分别查控制器更新与发布交接记录；仅凭话题频率推不出控制频率。
 
 ## Jazzy 常用观察命令
 
@@ -366,16 +364,21 @@ controller command interfaces
 <p>生命周期、插件与 CLI 按 Jazzy 文档核查；切换服务定义见提交 <code>b558c3ab</code>，主循环追踪见 <code>34554753d</code>。记录部署的包版本，再用本机 <code>--help</code> 对照命令参数。</p>
 
 ```bash
-ros2 control list_controllers
-ros2 control list_hardware_components
-ros2 control list_hardware_interfaces
-ros2 run controller_manager spawner <controller_name> --inactive
-ros2 control set_controller_state <controller_name> active
-ros2 control set_controller_state <controller_name> inactive
-ros2 control set_hardware_component_state <hardware_name> active
+ros2 control list_controllers          # 控制器当前状态
+ros2 control list_hardware_components  # 硬件组件当前状态
+ros2 control list_hardware_interfaces  # 命令接口是否可用、是否被申领
 ```
 
-<p>管理入口是 controller_manager，不把硬件组件假设成独立 lifecycle node。接口名、被谁 claim、硬件状态与控制器状态分别核对。</p>
+以下是独立的状态变更示例。先以实际组件名或控制器名设置对应变量，再按现场条件选择一项。
+
+```bash
+ros2 run controller_manager spawner "$controller" --inactive  # 加载并配置，停在 inactive
+ros2 control set_controller_state "$controller" active       # 请求激活控制器
+ros2 control set_controller_state "$controller" inactive     # 请求停用控制器
+ros2 control set_hardware_component_state "$hardware" active  # 请求激活硬件组件
+```
+
+> 管理器受理状态请求后，再读组件和接口状态。命令是否到达设备，要继续查总线与驱动反馈。
 
 <p>依据：CLI [13]。</p>
 

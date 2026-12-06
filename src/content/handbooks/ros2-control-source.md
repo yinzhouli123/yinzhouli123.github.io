@@ -1,12 +1,13 @@
 ---
 title: "ros2_control 源码导读"
-summary: "沿 controller_manager 主循环追踪 read/update/write、接口借用与控制器生命周期切换。"
+summary: "控制周期超期后，下一拍何时开始？沿固定版本的 read、update、write 和等待分支读源码，追到硬件报错后的控制器停用路径。"
 category: "控制与实时"
 date: "2026-12-04"
 order: 5
 readingTime: 6
 shortTitle: "ros2_control 源码导读"
 spineColor: "#c15f3c"
+lookup: {"task": "传给三个阶段的周期是哪段时间？", "section": "目标周期、实测间隔与等待分支", "checks": [{"key": "measured_period", "reading": "本轮与上轮循环起点之差。read、update、write 共用这个间隔，各阶段的 time 则在调用前重新取值。"}, {"key": "update_rate", "reading": "配置值给出目标频率。判断超期后如何等待，沿 write 返回后的分支读；这里对应源码提交 34554753。"}]}
 ---
 
 ## 版本与阅读路径
@@ -83,7 +84,7 @@ spineColor: "#c15f3c"
 
 <p>沿 controller 列表检查活动状态、更新频率及触发条件，再定位 trigger_update 的时间参数。主循环提供触发机会，各控制器的实际更新间隔可与主循环周期不同。分析异步 controller 时，还需区分发起一次触发与后台更新完成。</p>
 
-<p><strong>算例</strong>：在理想的 1 kHz 主循环中，250 Hz 同步 controller 平均每 4 ms 更新一次。假设该控制器上次在 8.0 ms 执行，本次在 12.2 ms 执行，即使主循环上一拍离本拍只有 1.0 ms，两次控制器更新起点仍相隔 4.2 ms。此例为构造时刻。四轮是标称调度关系；实际间隔需读取时戳，不能把每一次主循环都计为 controller 完成了一次更新。更新条件与 trigger_update [9]</p>
+构造算例：1 kHz 主循环每 1.0 ms 提供一次调度机会。250 Hz 同步控制器标称每四拍更新一次；若两次实际启动分别是 8.0 ms 和 12.2 ms，这次控制器收到的间隔就是 4.2 ms。更新条件见 trigger_update [9]。
 
 ## write：错误处理与硬件反馈
 
@@ -96,6 +97,18 @@ spineColor: "#c15f3c"
 <p>读 switch_controller 时，先定位请求检查的提前返回，再沿通过检查的路径找到实际停用、释放接口和激活的调用。把每个返回点标在这些调用之前或之后，就能列出该路径上已经发生的状态变化。STRICT 与 BEST_EFFORT 的分支要在其所在阶段理解。</p>
 
 <p>源码定位的终点是这条分支执行过哪些调用，以及可由哪些返回值确认。硬件是否实际执行目标，需要设备侧观测。switch_controller 请求检查 [12]。</p>
+
+读完切换分支，回到现场确认三件事：
+
+<section class="takeaway" aria-labelledby="takeaways" id="takeaway">
+
+## Takeaways
+
+- 两拍实际起点之差给出 measured_period；要判超期，再找对应的计划截止点。
+- 控制器取得调度机会后，核对它实际消费的反馈序号，以及写回的命令。
+- 切换报错时分别读原控制器状态、接口归属和驱动反馈，才能判断当前由谁输出。
+
+</section>
 
 ## 参考资料
 

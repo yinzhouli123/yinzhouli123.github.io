@@ -1,19 +1,30 @@
 ---
 title: "CANopen + can-utils 高密度速查"
-summary: "SocketCAN 接口配置、NMT/PDO/SDO 报文结构与 candump/cansend 现场抓包速查。"
+summary: "抓到 CAN 帧，怎样认出启动、心跳与位置反馈？结合节点身份、COB-ID 和 PDO 映射，用 candump 解读 CANopen CC 报文。"
 category: "现场总线与驱动"
 date: "2026-12-04"
 order: 10
 readingTime: 16
 shortTitle: "CANopen 与 can-utils"
 spineColor: "#4a6b82"
+lookup: {"task": "同一标识符，怎样区分启动帧和心跳？", "section": "Heartbeat / NMT 值", "checks": [{"key": "0x700 + Node-ID", "reading": "默认连接集下，节点 3 的启动帧和心跳都可使用 0x703。先核对节点配置与数据长度。"}, {"key": "00 / 05", "reading": "单字节 00 表示 boot-up；心跳中的 05 表示 Operational。结合发送间隔判断持续心跳。"}]}
 ---
 
 <p class="muted">高密度速查 · CAN / CANopen / CiA 402 / SocketCAN / can-utils</p>
 
 ## CANopen + can-utils：从正常运行看整张图
 
-<p class="goal">先认出健康主线，再定位偏离。常量和命令用于查阅，不要求一次背完；具体 COB-ID、PDO mapping、bit rate 与对象权限以项目 DCF/EDS/驱动手册为准。</p>
+抓到一个标识符，先用配置确认它属于哪个节点、哪种服务。
+
+<section class="takeaway" aria-labelledby="takeaways" id="takeaway">
+
+## Takeaways
+
+- 心跳报告 NMT 状态；驱动使能要看该轴的新鲜 Statusword。
+- 按项目 DCF/EDS 核对 COB-ID 与 PDO 映射，再从报文里取字段。
+- 收到 SDO abort，保留 index、subindex 和 abort code，对照对象权限及驱动手册。
+
+</section>
 
 ## 正常启动与运行
 
@@ -145,9 +156,7 @@ Reset communication 82 → 重置通信部分并重新初始化
 
 ### 工程速查 · 通信对象与常用 COB-ID
 
-<p>CANopen CiA 301 管通信与对象字典；CiA 402 管驱动器状态与运行模式。NMT Operational 不等于电机 Operation Enabled。</p>
-
-<p>下列数值属于经典 CANopen 预定义连接集；设备可能重配 PDO/SDO 的 COB-ID，实际查 EDS 与对象字典。</p>
+CiA 301 定义通信与对象字典。查下列 PDO/SDO 标识符前，先用 EDS 与实际对象字典确认设备沿用预定义连接集；驱动状态和模式另按 CiA 402 解码。
 
 在默认连接集中，第 2、3、4 组 TPDO 的基值分别为 0x280、0x380、0x480，对应 RPDO 为 0x300、0x400、0x500；每个基值再加节点编号。其余常用标识符见上面的节点 3 对照表。
 
@@ -187,7 +196,11 @@ Reset communication 82 → 重置通信部分并重新初始化
      ↑ abort，后四字节为 abort code
 ```
 
-<p>上面的请求与两个候选回复均为构造报文。4B 表示返回两个有效数据字节，80 表示失败；收到其中一种就按该分支解释。CANopen 从客户端视角命名：upload是读，download是写。命令字节已经编码传输方向和有效长度；数据不超过4 byte时可用expedited传输。timeout表示未按时完成；abort表示收到明确失败回复。</p>
+上面是一次构造的读请求和两种候选回复。按客户端视角，upload 为读，download 为写；命令字节编码方向和有效长度，最多 4 字节可用 expedited 传输。
+
+- 收到 `4B` 开头的回复：本例返回两个有效数据字节。
+- 收到 `80` 开头的回复：从站明确拒绝，按 abort code 解释。
+- 等待超时：只知道请求未按时完成，还没有收到说明失败原因的回复。
 
 ## CiA 402 常用对象与状态
 
@@ -263,16 +276,14 @@ Quick stop 请求/条件可进入 Quick stop active；路径以设备与选项�
 
 ## 正常基线与诊断顺序
 
+先记录接口与原始流量，再按设备配置解码。
+
+```bash
+ip -details -statistics link show can0  # 读取接口状态与累计错误计数
+candump -ta -e -d can0                 # 先保留未按节点过滤的流量，Ctrl+C 结束
 ```
-1. ip -details -statistics：接口/控制器/错误计数
-2. candump 全量短抓包：先不窄过滤
-3. 核对 Node-ID 与 0x1018 实体身份
-4. heartbeat/NMT：节点是否在线、网络状态是否允许 PDO
-5. RPDO/TPDO：CAN-ID、DLC、mapping、周期、age、sequence
-6. Statusword/实际值：CiA 402 与运动状态
-7. EMCY/SDO：设备错误与主动诊断
-8. 把 state/tx/reference/drive-watchdog 超时带回 hw.read()/write()
-```
+
+用 Node-ID 和 0x1018 身份记录定位设备。对照 heartbeat 判断 NMT 状态，再按实际 mapping 解读 PDO 的周期、样本年龄和 Statusword。最后把 EMCY、SDO 结果及超时与同一时段的硬件读写记录对齐。
 
 <table>
 <thead><tr><th>现象</th><th>优先层</th><th>不要马上下结论</th></tr></thead>
@@ -284,20 +295,6 @@ Quick stop 请求/条件可进入 Quick stop active；路径以设备与选项�
 <tr><td>SDO abort</td><td>从站明确拒绝</td><td>查 abort code、地址和权限</td></tr>
 </tbody>
 </table>
-
-<details>
-
-<summary>现场抓包核对</summary>
-
-<ul>
-<li>为什么 NMT Operational 与 CiA 402 Operation enabled 是两套状态？</li>
-<li>为什么 heartbeat age 不能替代 TPDO age？</li>
-<li>能否从一段 PDO 字节反推出对象，而不看 mapping？</li>
-<li>SDO timeout 与 abort 的证据差别是什么？</li>
-<li>ERROR-ACTIVE、bus-off、EMCY 分别属于哪一层？</li>
-</ul>
-
-</details>
 
 <p>主读：CiA CANopen [1] · CiA NMT [3] · CiA error control [4] · CiA SDO [5] · CiA 402 [6] · Linux SocketCAN [2] · can-utils [7]。</p>
 

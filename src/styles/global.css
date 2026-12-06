@@ -382,77 +382,34 @@ svg {
   color: var(--accent);
 }
 
-/* ---------- Bookshelf Grid (book.oiloil.org tactile feel) ---------- */
-.bookshelf-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 20px;
-}
-
-.book-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 224px;
-  padding: 22px 22px 18px 26px;
-  background: var(--card);
-  border: 1px solid var(--rule);
-  border-left: 5px solid var(--accent);
-  border-radius: 3px 10px 10px 3px;
-  text-decoration: none;
-  box-shadow:
-    inset 10px 0 14px -12px rgba(30, 36, 43, 0.16),
-    0 1px 2px rgba(30, 36, 43, 0.04),
-    0 10px 24px -18px rgba(30, 36, 43, 0.22);
-  transition: transform 200ms var(--ease), box-shadow 200ms var(--ease), border-color 200ms var(--ease);
-}
-
-.book-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--rule-2);
-  border-left-color: var(--accent);
-  box-shadow:
-    inset 10px 0 14px -12px rgba(30, 36, 43, 0.18),
-    0 4px 10px rgba(30, 36, 43, 0.06),
-    0 20px 34px -20px rgba(30, 36, 43, 0.28);
-}
-
-.book-tag {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-}
-
-.book-title {
-  margin: 10px 0 8px;
-  font-family: var(--serif);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.38;
-  color: var(--ink);
-}
-
-.book-summary {
+/* Handbook lookup index */
+.section.shelf-section { padding-top: clamp(24px, 4vw, 48px); }
+.doc-header.shelf-header { margin-bottom: 18px; padding-bottom: 0; border: 0; }
+.handbook-index {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--muted);
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--accent);
 }
-
-.book-foot {
-  margin-top: auto;
-  padding-top: 16px;
-  display: flex;
+.handbook-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.15fr);
+  gap: 18px;
   align-items: center;
-  justify-content: space-between;
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--faint);
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--rule-2);
+  color: var(--ink);
+  text-decoration: none;
 }
-
-.book-card:hover .book-foot span:last-child {
-  color: var(--accent);
+.handbook-row:hover, .handbook-row:focus-visible { background: var(--paper-2); }
+.lookup-topic, .lookup-keys { display: grid; gap: 3px; min-width: 0; }
+.lookup-topic small { color: var(--muted); font-size: .75rem; }
+.lookup-topic strong { font: 700 1.1rem/1.45 var(--serif); text-wrap: balance; }
+.lookup-task { font-size: .95rem; color: var(--ink-2); }
+@media (max-width: 700px) {
+  .handbook-row { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 12px 2px; }
+  .lookup-topic { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .lookup-keys { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 }
 
 /* ---------- Editorial Catalog List (Articles) ---------- */
@@ -811,6 +768,26 @@ svg {
   color: var(--ink);
 }
 
+.prose .takeaway {
+  margin-block: clamp(30px, 4vw, 38px) 18px;
+  padding: 16px clamp(16px, 3vw, 24px);
+  border: 1px solid color-mix(in srgb, var(--sage) 55%, var(--rule-2));
+  border-radius: 6px;
+  background: var(--paper-2);
+}
+
+.reading-main .prose .takeaway > h2 {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  color: var(--sage);
+}
+
+.prose .takeaway > :last-child,
+.prose .takeaway li:last-child {
+  margin-bottom: 0;
+}
+
 .prose h4 {
   margin: 24px 0 8px;
   font-size: 16px;
@@ -820,6 +797,27 @@ svg {
 
 .prose p {
   margin: 0 0 14px;
+}
+
+.prose .qos-policy + .qos-policy {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--muted);
+}
+
+.prose .qos-policy h4 {
+  margin: 0 0 10px;
+  font: 700 1.2em/1.45 var(--serif);
+  color: var(--ink);
+}
+
+.prose .qos-policy > :last-child {
+  margin-bottom: 0;
+}
+
+.prose .ros-topic {
+  font-family: "Times New Roman", Times, serif;
+  overflow-wrap: anywhere;
 }
 
 .prose ul,
@@ -858,6 +856,7 @@ svg {
   color: var(--ink-2);
 }
 
+.prose blockquote p,
 .prose blockquote> :last-child {
   margin-bottom: 0;
 }
@@ -1182,7 +1181,54 @@ svg {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
 }
 
+.lightbox-canvas {
+  width: min(100%, 1200px);
+  max-height: 88vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.lightbox-canvas img {
+  display: block;
+  width: 100%;
+  object-fit: contain;
+}
+
+@media (max-width: 640px) {
+  .lightbox {
+    padding: 12px;
+  }
+
+  .lightbox-canvas img {
+    width: 640px;
+    max-width: none;
+    max-height: none;
+  }
+}
+
+/* Compact source canvases keep mixed-script labels legible at reading width. */
+.prose img[src$="/cmd-vel-diagnostic-flow.svg"],
+.prose img[src$="/feedback-time-reference.svg"] {
+  width: min(100%, 460px);
+}
+
+@media (max-width: 640px) {
+  [data-theme="dark"] .prose img[src$="/cmd-vel-diagnostic-flow.svg"],
+  [data-theme="dark"] .prose img[src$="/feedback-time-reference.svg"] {
+    padding: 4px;
+  }
+}
+
+@media (min-width: 641px) {
+  .lightbox-canvas img[src$="/cmd-vel-diagnostic-flow.svg"] {
+    width: min(100%, 760px);
+    max-height: none;
+    margin-inline: auto;
+  }
+}
+
 .lightbox-close {
+  z-index: 1;
   position: fixed;
   top: 20px;
   right: 24px;
@@ -1446,6 +1492,11 @@ svg {
     padding-left: 14px;
   }
 
+  .toc-mobile a[aria-current="location"] {
+    color: var(--sage);
+    font-weight: 650;
+  }
+
   .toc-mobile a {
     color: var(--muted);
     text-decoration: none;
@@ -1529,3 +1580,32 @@ svg {
     padding: 7px 9px;
   }
 }
+.reading-main:has(.quick-reference) h1 { text-wrap: balance; }
+
+.reading-main:has(.quick-reference) .doc-header {
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+}
+
+.quick-reference {
+  margin-bottom: 24px;
+  padding-inline-start: 16px;
+  border-inline-start: 3px solid var(--accent);
+  color: var(--ink-2);
+}
+
+.quick-reference h2 {
+  margin: 0;
+  font: 700 1.26rem/1.5 var(--serif);
+  text-wrap: balance;
+}
+
+.quick-reference dl { margin: 12px 0; }
+.quick-reference dt { margin-top: 12px; }
+.quick-reference code, .lookup-key {
+  font: 600 .9rem/1.5 var(--mono);
+  color: var(--sage);
+  overflow-wrap: anywhere;
+}
+.quick-reference dd { margin: 3px 0 0; line-height: 1.65; }
+.quick-reference a { color: var(--sage); font-size: .9rem; }

@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import HandbookRow from "../components/HandbookRow.astro";
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -36,22 +37,9 @@ const handbooks = allHandbooks.slice(0, 6);
         <a class="more-link" href={withBase('/handbooks/')}>全部书目（{allHandbooks.length}）→</a>
       </div>
 
-      <div class="bookshelf-grid">
-        {handbooks.map((book) => (
-          <a
-            class="book-card"
-            href={withBase(`/handbooks/${book.id}/`)}
-          >
-            <span class="book-tag">{book.data.category}</span>
-            <h3 class="book-title">{book.data.shortTitle ?? book.data.title}</h3>
-            <p class="book-summary">{book.data.summary}</p>
-            <div class="book-foot">
-              <span>约 {book.data.readingTime} 分钟</span>
-              <span>翻开 →</span>
-            </div>
-          </a>
-        ))}
-      </div>
+      <ul class="handbook-index">
+        {handbooks.map((book) => <HandbookRow book={book} />)}
+      </ul>
     </div>
   </section>
 

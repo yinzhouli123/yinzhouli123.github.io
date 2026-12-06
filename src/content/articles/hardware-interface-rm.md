@@ -34,7 +34,8 @@ flowchart LR
 2. **`Inactive` → `Active`（`on_activate`）**：上使能、初始化命令缓冲为当前安全状态（防止上电瞬间跳变）。
 3. **`Active` 运行期**：周期性响应 `read()` 与 `write()`。
 4. **`Active` → `Inactive`（`on_deactivate`）**：下使能或切入安全保持状态。
-5. **异常分支（`on_error`）**：错误处理返回 SUCCESS 时回到 Unconfigured；返回 FAILURE 或 ERROR 时进入 Finalized。正常清理可经 on_cleanup 回到 Unconfigured。Jazzy 中处于 Inactive 时仍可能进入 write，插件要按自身状态限制物理输出。
+
+**异常分支（`on_error`）**：错误处理返回 SUCCESS 时回到 Unconfigured；返回 FAILURE 或 ERROR 时进入 Finalized。正常清理可经 on_cleanup 回到 Unconfigured。Jazzy 中处于 Inactive 时仍可能进入 write，插件要按自身状态限制物理输出。
 
 > [!TIP]
 > 位置模式激活时，先确认同一关节的位置反馈有效且新鲜，再用它初始化位置目标，避免第一拍跳到零位。速度或力矩接口使用不同单位，初值要按相应模式和设备的保持策略确定。
@@ -51,7 +52,9 @@ flowchart LR
 
 ## 硬件读写频率 `rw_rate`
 
-按下文所列 Jazzy 配置，不同硬件组件可以配置低于主控制循环的读写频率 `rw_rate`（例如主循环 1 kHz，某个慢速传感器 100 Hz）。`ResourceManager` 按各自节拍触发对应硬件的 `read()` / `write()`，减少调用次数。若同步读一次就阻塞 10 ms，这一拍仍会拖慢 1 kHz 主循环。要区分“本拍没调 read”和“read 返回了旧值”，分别记录插件调用序号与反馈采样序号。
+按 Jazzy 的 `rw_rate` 配置，假设主循环为 1 kHz，慢传感器为 100 Hz。ResourceManager 按传感器自己的节拍调用其 `read()` / `write()`。
+
+降频减少了调用次数。若同步读一次阻塞 10 ms，执行读取的这一拍仍会超出 1 ms 的预算。排查时对照两份序号：插件调用序号说明本拍是否读过，反馈采样序号说明读到的是否为新样本。
 
 ## `read()` / `write()` 返回值与错误处理
 
@@ -62,6 +65,6 @@ flowchart LR
 - **`DEACTIVATE`**：组件请求停用，与 `ERROR` 分开处理。关联控制器的处置还取决于部署版本和管理器配置。
 
 > [!WARNING]
-> 不要把“偶发一帧未就绪”和“硬件彻底故障”混用同一个返回值：偶发跳过应配合数据年龄检查处理；真正的总线掉线或伺服 Fault 必须明确返回 `ERROR`，让上层及时感知并停机。
+> 不要把“偶发一帧未就绪”和“硬件彻底故障”混用同一个返回值：偶发跳过应配合数据年龄检查处理；持续掉线或伺服 Fault 要沿插件约定的错误路径上报。再读组件状态、控制器状态和驱动反馈，确认故障处置走到了哪一层。
 
 [Jazzy · 硬件读写频率配置](https://control.ros.org/jazzy/doc/ros2_control/hardware_interface/doc/different_update_rates_userdoc.html)

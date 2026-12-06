@@ -1,132 +1,63 @@
 ---
 title: "ROS2 中间件与底盘通信排查"
-summary: "整理 DDS 发现机制、QoS 兼容性匹配、域隔离与底盘通信断连的逐层诊断顺序。"
+summary: "能收到 /cmd_vel，底盘却不动？从目标订阅的完整名称、类型和 QoS 开始，沿控制器输出追到驱动反馈。"
 category: "通信与调度"
 date: "2026-12-04"
 order: 1
-readingTime: 17
+readingTime: 16
 shortTitle: "DDS 与 ROS2 中间件"
 spineColor: "#2b7a6c"
+lookup: {"task": "终端收到速度指令，底盘订阅能收到吗？", "section": "底盘不动时，下一步查哪里？", "checks": [{"key": "ros2 topic info /cmd_vel --verbose", "reading": "找到实际发布端与底盘订阅端，核对完整话题名、消息类型与 QoS。"}, {"key": "BEST_EFFORT → RELIABLE", "reading": "发布者只提供尽力传输时，要求可靠传输的订阅者无法匹配。另一个 echo 进程收到样本，只能证明它自己的接收链路。"}]}
 ---
 
 ## 一、通信与控制的分层
 
-<p>ROS2 中间件学习最重要的不是背诵某个 API，而是理解：<strong>发现到对方、建立兼容通信、传递数据、执行控制，是不同的环节。一个环节成功，不代表后面的环节也成功。</strong></p>
-
-<p><strong>应用层：ROS2 Node</strong>
-Publisher / Subscriber / Topic / Message / QoS</p>
-
-<p>rclcpp → rcl</p>
-
-<p><strong>RMW：ROS Middleware Interface</strong>
-把 ROS2 的通信接口映射到具体中间件实现</p>
-
-<p>具体中间件实现</p>
-
-<p><strong>DDS 路径</strong>
-Fast DDS / Cyclone DDS
-常见情况下使用 DDSI-RTPS 进行网络通信</p>
-
-<p><strong>Zenoh 路径</strong>
-rmw_zenoh_cpp
-使用 Zenoh 的通信机制与配置</p>
-
-<p><strong>网络 / 对端 / 数据接收</strong>
-发现、端点匹配、数据传输、QoS 兼容</p>
-
-<p>以上按逻辑职责排列，并不表示每条消息都必须经过一个独立的网络跳点。具体通信可能走本机共享内存、进程内优化或网络传输等路径，取决于实现和配置。</p>
+终端收到了 <span class="ros-topic">/cmd_vel</span>，底盘就一定会动吗？这只能说明终端的订阅收到了这条消息。先分清一条速度指令从发布到执行，各由谁负责。
 
 ## 通信实体与职责
 
-<table>
-<thead>
-<tr>
-<th>概念</th>
-<th>它是什么</th>
-<th>不要把它理解成</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>ROS2</td>
-<td>机器人软件通信与运行框架</td>
-<td>某一种 DDS 实现</td>
-</tr>
-<tr>
-<td><code>rclcpp</code> / <code>rcl</code></td>
-<td>C++ / 通用 ROS 客户端库</td>
-<td>DDS 本身</td>
-</tr>
-<tr>
-<td>RMW</td>
-<td>ROS 中间件接口层</td>
-<td>一种具体的网络协议</td>
-</tr>
-<tr>
-<td>DDS</td>
-<td>数据分发中间件标准</td>
-<td>Fast DDS 这个单独的软件</td>
-</tr>
-<tr>
-<td>Fast DDS / Cyclone DDS</td>
-<td>DDS 的具体实现</td>
-<td>两个 ROS2 节点之间必然直接使用的应用 API</td>
-</tr>
-<tr>
-<td>RTPS</td>
-<td>DDS 常用的线上互操作协议</td>
-<td>QoS 或 ROS Topic</td>
-</tr>
-<tr>
-<td>Zenoh</td>
-<td>另一种通信技术与生态</td>
-<td>DDS 的另一个名字</td>
-</tr>
-</tbody>
-</table>
+| 通信实体 | 在速度指令链路中做什么 |
+| --- | --- |
+| ROS2 节点 | 发布者在话题上发送速度消息，订阅者按配置的 QoS 接收。底盘控制器负责把收到的指令转成控制输出。 |
+| `rclcpp` / `rcl` | C++ 节点用 `rclcpp` 创建发布者和订阅者。它通过通用的 C 客户端库 `rcl` 调用中间件接口。 |
+| RMW | 定义 ROS2 使用中间件的统一接口。选用的 RMW 实现把发布、订阅等操作交给具体中间件。 |
+| DDS | 规定数据发布、订阅及 QoS 等行为。Fast DDS 和 Cyclone DDS 都实现了这套标准。 |
+| DDSI-RTPS | DDS 实现常用的网络互操作协议，约定通信双方如何在网上交换发现信息和数据。 |
+| Zenoh | `rmw_zenoh_cpp` 是这个分支的 RMW 实现，使用 Zenoh 发现对端、传递数据，无需经过 DDS 或 RTPS。 |
 
-<p><strong>核心记忆：</strong> ROS2 的 Topic 是应用层抽象；RMW 是适配接口；DDS/Zenoh 才是更靠近底层的通信技术路径。</p>
+表中列的是逻辑职责。样本实际可能在进程内直接交付，也可能在同机进程间走共享内存，或通过网络传输，取决于节点部署、实现和配置。
 
 ## 二、ROS2 通信链路
 
-<p>假设机器人 A 上的相机节点发布 <code>/camera/image</code>，机器人 B 上的感知节点订阅它。</p>
+机器人 A 上的相机节点发布 <span class="ros-topic">/camera/image</span>，机器人 B 上的感知节点订阅它。要查一帧图像停在哪里，可以沿这四步取证。各中间件实现内部的处理过程可能交叠。
 
-<p>整个过程可以分为四个阶段。</p>
+### 1. 发现（Discovery）
 
-<p><strong>发现（Discovery）</strong></p>
+- **做什么**　两端通过中间件发现对方，获知相机的发布端和感知节点的订阅端。
+- **怎么查**　先核对两端的发现配置。走 DDS 时，查 `ROS_DOMAIN_ID` 和 Participant 使用的网络接口；配置依赖多播时，再查多播能否跨机到达。
 
-<p>节点所在的中间件发现对端的通信实体，了解对方有哪些发布者、订阅者及相关信息。</p>
+### 2. 端点匹配（Matching）
 
-<p>重点：网络发现机制、ROS_DOMAIN_ID、Participant、网络接口和多播等。</p>
+- **做什么**　感知节点要收到图像，订阅端必须与相机发布端匹配。
+- **怎么查**　用 `ros2 topic info /camera/image --verbose` 找到这两个端点，核对完整话题名、消息类型，再比较双方的 Reliability 和 Durability 是否兼容。
 
-<p><strong>端点匹配（Matching）</strong></p>
+### 3. 数据传输（Data Delivery）
 
-<p>发布者和订阅者需要在话题、消息类型及 QoS 等方面满足匹配要求。</p>
+- **做什么**　相机发布一帧图像，中间件把样本传给已匹配的订阅端。
+- **怎么查**　先确认相机持续发布，再查看两机间的数据路径和目标订阅端的接收情况。若图像缺帧，结合可靠性策略、历史深度、队列和资源限制排查。
 
-<p>重点：Topic 名称、类型、Reliability、Durability 等。</p>
+### 4. 应用处理（Application Processing）
 
-<p><strong>数据传输（Data Delivery）</strong></p>
+- **做什么**　机器人 B 的 Executor 调度订阅回调，感知节点读取图像并更新结果。
+- **怎么查**　沿同一帧核对回调是否开始、耗时多久、结果是否更新。若后续还要驱动底盘，再分别核对控制器状态和硬件反馈。
 
-<p>发布者产生样本，中间件根据通信实现和配置，把数据传递给匹配的订阅者。</p>
-
-<p>重点：网络数据路径、传输可靠性、历史样本、队列、资源限制。</p>
-
-<p><strong>应用处理（Application Processing）</strong></p>
-
-<p>订阅回调执行，应用解析消息、更新状态，之后可能再向控制器或硬件下发命令。</p>
-
-<p>重点：Executor 调度、回调耗时、应用逻辑、控制器状态和硬件反馈。</p>
-
-<p>这四个阶段并不是所有实现内部严格分离的四个步骤，但很适合用于排障。</p>
-
-<p>例如：</p>
-
-<ul>
-<li><code>ros2 topic list</code> 能看到话题：只能说明工具发现了相关图结构信息，<strong>不能证明消息正在到达</strong>。</li>
-<li><code>ros2 topic echo</code> 能收到消息：证明这个 CLI 订阅者收到了样本，<strong>不证明目标业务节点处理成功</strong>。</li>
-<li>控制器输出有非零值：不证明硬件驱动已经将命令执行到电机。</li>
-<li>电机驱动通信正常：也不证明驱动使能、安全条件和机械执行都正常。</li>
-</ul>
+> [!NOTE]
+> **排障示例：底盘不动，手上的证据能说明什么？**
+>
+> - `ros2 topic list` 列出话题，只能确认工具发现了相关图信息。消息是否到达，要到订阅端查。
+> - `ros2 topic echo /cmd_vel` 打印速度，说明这个命令行订阅者收到过样本。业务节点是否处理了指令，还要查它的回调。
+> - 控制器输出非零值，说明它算出了命令。电机是否执行，要核对驱动反馈。
+> - 电机驱动通信正常，仍需核对使能反馈、安全条件和实际运动。
 
 ## 三、DDS、Participant、RTPS 与发现机制
 
@@ -171,22 +102,35 @@ rmw_zenoh_cpp
 
 ### 2. 为什么节点能发现，却收不到消息？
 
-<p><strong>模拟排障：控制器输入话题</strong>　在此模拟场景中，遥控端发布 /cmd_vel，已激活的控制器订阅 /diff_drive_controller/cmd_vel。后一个话题有一个订阅端、零个发布端。先核对完整名称、重映射和类型，再查看 offered/requested QoS。另一个终端能 echo 到 /cmd_vel，只证明那个终端收到了样本。</p>
+<p id="controller-input-case"><strong>模拟排障：控制器已激活，却收不到遥控指令。</strong></p>
+
+- **发布方**　遥控端发布 <span class="ros-topic">/cmd_vel</span>。
+- **订阅方**　控制器订阅 <span class="ros-topic">/diff_drive_controller/cmd_vel</span>。
+
+**观测**
+
+- 控制器订阅的话题上有 1 个订阅端、0 个发布端。
+- 另一个终端能用 `ros2 topic echo` 看到 <span class="ros-topic">/cmd_vel</span> 的样本。它只证明这个终端收到了消息。
+
+**判读顺序**
+
+1. 先核对重映射规则、两端解析后的完整话题名及消息类型。题中两个全名不同，遥控端的发布没有匹配到控制器的订阅。
+2. 名称和类型匹配后，再比较发布端提供的 QoS（offered）与订阅端请求的 QoS（requested）。
 
 <p>至少有四类可能性：</p>
 
-<ol>
+<ul>
 <li><strong>端点不匹配：</strong> 例如 QoS 不兼容，或者消息类型、话题配置有问题。</li>
 <li><strong>数据路径有问题：</strong> 发现流量可达，但实际数据流量被防火墙、网络配置或其他因素阻断。</li>
 <li><strong>发布端没有正常发数据：</strong> 发布频率为零、回调没有执行，或者发布逻辑未触发。</li>
 <li><strong>接收端没有正常处理：</strong> Subscriber、Executor、应用回调或下游逻辑有问题。</li>
-</ol>
+</ul>
 
 <p>Discovery 与数据传输有关联，但不应该简单地认为它们是同一条数据流、使用完全相同的网络路径。</p>
 
 ### 补充判据 · 消息传输、QoS 与数据时间
 
-<h4>三种时间不要混淆</h4>
+#### 三种时间不要混淆
 
 <table>
 <thead>
@@ -211,7 +155,9 @@ rmw_zenoh_cpp
 </tbody>
 </table>
 
-<p><strong>结果刚算完，不代表它描述的是当前状态。</strong></p>
+![本例使用模拟数据。计算完成时，距传感器采样已过 10 ms，距本机收到这条反馈才过了 2 ms。](/figures/feedback-time-reference.svg)
+
+要算本轮计算耗时，还需记录计算开始时刻。仅凭接收和完成时刻，只能算出两者相隔 2 ms。
 
 <p>比较时间必须注意时间基准；跨设备采样时间还涉及同步。超时测量通常应使用合适的单调时钟。</p>
 
@@ -280,47 +226,52 @@ ros2 multicast receive
 
 ### 1. 五项核心策略
 
-<p><strong>Reliability：可靠性</strong></p>
-
+<section class="qos-policy">
+<h4>Reliability：可靠性</h4>
 <ul>
 <li><code>RELIABLE</code>：中间件尝试可靠交付样本，通常涉及确认和重传机制。</li>
 <li><code>BEST_EFFORT</code>：不保证每个样本都成功交付，适合某些更重视新鲜度的流。</li>
 </ul>
 
 <p>典型场景：高频相机数据可能使用 BEST_EFFORT；关键状态数据可能考虑 RELIABLE，但应根据实际需求决定。</p>
+</section>
 
-<p><strong>Durability：持久性</strong></p>
-
+<section class="qos-policy">
+<h4>Durability：持久性</h4>
 <ul>
 <li><code>VOLATILE</code>：不要求为晚加入的订阅者提供此前的历史样本。</li>
 <li><code>TRANSIENT_LOCAL</code>：发布者在存活期间保留历史样本，供兼容的订阅者获取。</li>
 </ul>
 
 <p>典型场景：晚启动的节点仍需获取最新地图、配置或状态快照。</p>
+</section>
 
-<p><strong>History：历史策略</strong></p>
-
+<section class="qos-policy">
+<h4>History：历史策略</h4>
 <ul>
 <li><code>KEEP_LAST(N)</code>：保留最近 N 个样本。</li>
 <li><code>KEEP_ALL</code>：请求保留全部历史样本，但仍受实现和资源限制约束。</li>
 </ul>
 
 <p>注意：KEEP_ALL 不意味着内存无限，也不代表不会丢数据。</p>
+</section>
 
-<p><strong>Depth：队列深度</strong></p>
-
+<section class="qos-policy">
+<h4>Depth：队列深度</h4>
 <p>通常与 <code>KEEP_LAST</code> 配合使用。Depth=1 表示只保留最近一个历史样本。</p>
 
 <p>适合“最新状态优先”的部分场景，但不能单独保证低延迟或实时性。</p>
+</section>
 
-<p><strong>Deadline / Liveliness：时间与存活状态</strong></p>
-
+<section class="qos-policy">
+<h4>Deadline / Liveliness：时间与存活状态</h4>
 <ul>
 <li>Deadline：对预期的数据更新间隔进行约束和监测。</li>
 <li>Liveliness：监测发布实体是否被认为仍然存活。</li>
 </ul>
 
 <p>它们可以提供状态信息，停车与业务恢复由应用逻辑负责。</p>
+</section>
 
 ### 2. QoS 兼容性：必须会判断
 
@@ -358,7 +309,10 @@ ros2 multicast receive
 </tbody>
 </table>
 
-<p>记忆方式：<strong>发布端提供的 QoS 必须满足订阅端的要求。</strong> 对 Reliability 来说，RELIABLE 提供的保证更强，而 BEST_EFFORT 订阅者接受这两种发布端。</p>
+> [!TIP]
+> **速记 · 发布端提供，订阅端要求。**
+>
+> 只看 Reliability，`BEST_EFFORT` 订阅端可匹配 `BEST_EFFORT` 或 `RELIABLE` 发布端；`RELIABLE` 订阅端要求 `RELIABLE` 发布端。
 
 <p>Durability 的常见情况：</p>
 
@@ -398,7 +352,7 @@ ros2 multicast receive
 
 ### 3. Deadline、Liveliness 与安全停车
 
-<p>假设 <code>/cmd_vel</code> 在 0.5 秒内没有新消息：</p>
+<p>假设 <span class="ros-topic">/cmd_vel</span> 在 0.5 秒内没有新消息：</p>
 
 <ul>
 <li>Deadline 可以帮助检测更新间隔是否违反预期。</li>
@@ -408,7 +362,7 @@ ros2 multicast receive
 
 <p>安全停车通常需要应用、控制器、驱动或安全系统实现相应逻辑，例如 command timeout、watchdog、保护性停止及明确的复位流程。</p>
 
-<p><strong>工程原则：通信 QoS 是机制，安全策略是系统行为。不要把前者当作后者。</strong></p>
+> **工程原则**　通信 QoS 是机制，安全策略是系统行为。
 
 ## 五、RMW、Fast DDS、Cyclone DDS 与 Zenoh
 
@@ -453,18 +407,9 @@ echo "$RMW_IMPLEMENTATION"
 
 ### 2. 什么情况下考虑 Zenoh？
 
-<p>当机器人部署涉及跨网段、多站点、复杂网络拓扑或需要集中管理通信路径时，可以评估 Zenoh 的路由能力和部署方式。</p>
+跨网段、多站点部署需要集中管理通信路径时，可以评估 Zenoh 的路由能力。先核对两端的 RMW、路由、端口、防火墙及网络拓扑；一端用 DDS、另一端用 Zenoh 时，同名话题仍需相应桥接。再根据现有故障与部署维护成本决定是否切换。
 
-<p>但要避免两个误区：</p>
-
-<ul>
-<li><strong>误区一：</strong> 换成 Zenoh 就一定能解决所有多机通信问题。</li>
-<li><strong>误区二：</strong> 一端用 DDS、另一端用 Zenoh，只要 Topic 名称相同就会自动互通。</li>
-</ul>
-
-<p>实际部署需要考虑双方 RMW、路由配置、端口、防火墙、网络拓扑和必要的桥接方案。更换中间件也会带来部署与维护成本，应该由问题和需求驱动，而不是把它当作排障万能开关。</p>
-
-## 六、从 /cmd_vel 到电机：完整工程链路
+## 六、从 <span class="ros-topic">/cmd_vel</span> 到电机：完整工程链路
 
 假设遥控节点发出了非零速度，底盘仍停在原地。沿指令传递的方向，找出最后一个有证据的环节。
 
@@ -476,29 +421,27 @@ echo "$RMW_IMPLEMENTATION"
 6. **驱动与安全**　检查电机使能反馈、通信状态、保护性停止和复位条件。
 7. **实际运动**　比较目标轮速与实测轮速，并验证底盘运动结果。
 
-## 分层证据与诊断边界
+### 底盘不动时，下一步查哪里？<span id="分层证据与诊断边界"></span><span id="八分层诊断流程"></span>
 
-以速度指令为例，在命令行观察到 /cmd_vel 有非零样本，只证明观察工具的订阅收到了该消息。若遥控端提供 BEST_EFFORT，诊断工具也按 BEST_EFFORT 接收，而底盘订阅要求 RELIABLE，就可能出现“终端有速度、底盘收不到”的组合。可用 <code>ros2 topic info /cmd_vel --verbose</code> 比对业务端点的实际 QoS。下一步要查目标订阅解析后的名称、类型、QoS，以及控制器是否接受该条指令。如果控制器已据此更新目标，再向下追踪硬件写出；若其订阅根本未匹配，则应先停在通信层。
+发了 <span class="ros-topic">/cmd_vel</span>，底盘仍不动。沿图从上往下查，每个“是”都要有对应端点的记录支撑。终端里的 `ros2 topic echo` 只证明观察端收到样本；第三个判断要看底盘订阅端自己的接收记录。
 
-<ul>
-<li>话题可见，不代表数据到达。</li>
-<li><code>ros2 topic echo</code> 收到消息，不代表目标业务节点处理成功。</li>
-<li>控制器 <code>active</code>，不代表硬件执行正常。</li>
-<li>command interface 被 <code>claimed</code>，不代表电机已经使能。</li>
-<li><code>write()</code> 写入非零值，不代表驱动器已执行。</li>
-<li><code>estop_active=false</code>，不代表所有其他安全保护都已解除。</li>
-</ul>
+![底盘不动时的五个判断。证据成立就向下，异常时向右核查本层；缺少记录时先补证据。](/figures/cmd-vel-diagnostic-flow.svg)
 
-<p>设一个底盘同时遇到以下两个问题，逐层判断该从哪里恢复：</p>
-
+<details>
+<summary>流程图文字版</summary>
 <ol>
-<li>遥控节点与控制器输入在话题名和消息类型上不匹配。</li>
-<li>驱动使能反馈超时触发了保护性停止。</li>
+<li>两端能否发现彼此的端点？若看不到，核对发现配置、通信域和网络接口。</li>
+<li>话题名、类型与 QoS 是否匹配？逐项比较发布端和目标订阅端的实际配置。</li>
+<li>目标订阅端收到新样本了吗？查发布与接收记录；本机正常而跨机失败时，检查实际传输路径、防火墙和容器网络。</li>
+<li>控制器按新指令更新目标了吗？若没有，查订阅回调、控制器状态和输出。</li>
+<li>实测运动是否跟上目标？若有偏差，核对硬件写出、使能反馈和保护状态。</li>
 </ol>
+</details>
 
-<p>第一个问题修复后，仍然不能绕过第二个问题。必须按照设备规定检查原因、满足复位条件，再进行低速验证。</p>
+假设底盘同时有两处故障：控制器订阅错了话题，驱动也因使能反馈超时进入保护性停止。
 
-<p>这就是系统级排障和只盯着 Topic 的区别。</p>
+1. 先对照遥控端与控制器的完整话题名。修正订阅后，检查控制器是否已按新指令更新目标轮速。
+2. 目标已更新而底盘仍不动，再沿硬件写出追到驱动。查清使能反馈超时的原因，满足设备规定的复位条件后，再复位并低速验证。
 
 ## 七、常用命令速查表
 
@@ -567,62 +510,22 @@ ping -c 4 <对端IP>
 ### 3. ros2_control 排查
 
 ```bash
+# 目标控制器是否 active？
 ros2 control list_controllers
+
+# 硬件组件处于哪个生命周期状态？
 ros2 control list_hardware_components
+
+# 所需命令接口、状态接口是否列出？
+# 命令接口是否显示 claimed？
 ros2 control list_hardware_interfaces
 ```
 
-<p>主要检查：</p>
-
-<ul>
-<li>控制器是否处于 <code>active</code>。</li>
-<li>硬件组件是否处于预期状态。</li>
-<li>命令接口和状态接口是否存在。</li>
-<li>命令接口是否被预期控制器 claim。</li>
-<li>驱动器是否使能，以及目标值与实测值是否一致。</li>
-</ul>
+要确认哪个控制器占用了接口，还需交叉核对控制器侧的接口信息。驱动是否使能、实际运动是否跟上目标，要看设备反馈。
 
 <p>这些命令的可用性、参数和输出格式会因 ROS2 发行版、<code>ros2_control</code> 版本及硬件插件而异。</p>
 
-## 八、分层诊断流程
-
-<p>遇到 ROS2 通信故障时，不要一开始就改 QoS、换 DDS 或重启所有节点。先确定故障在哪一层。</p>
-
-<p><strong>问题：订阅端没有收到预期数据</strong></p>
-
-<p><strong>第一步：话题和端点是否存在？</strong></p>
-
-<p>使用 <code>ros2 node list</code>、<code>ros2 topic list</code>、<code>ros2 topic info -v</code>。</p>
-
-<p>如果端点没有出现：检查环境、Domain、RMW、发现机制和网络。</p>
-
-<p><strong>第二步：类型和 QoS 是否兼容？</strong></p>
-
-<p>检查消息类型、Reliability、Durability 等配置。</p>
-
-<p>如果不兼容：修正配置，避免在没有证据时盲目切换实现。</p>
-
-<p><strong>第三步：数据是否真的在流动？</strong></p>
-
-<p>使用 <code>ros2 topic echo</code>、<code>ros2 topic hz</code>，并检查发布端的发布逻辑。</p>
-
-<p>如果本机正常、跨机失败：重点检查实际数据路径、UDP、防火墙、容器网络和发现配置。</p>
-
-<p><strong>第四步：业务节点是否正确处理？</strong></p>
-
-<p>检查订阅回调、执行状态、控制器输入输出和应用逻辑。</p>
-
-<p>收到消息但没有预期行为，不一定是中间件问题。</p>
-
-<p><strong>第五步：下游硬件是否执行？</strong></p>
-
-<p>检查硬件接口、驱动状态、使能反馈、安全状态和实测数据。</p>
-
-<p>命令已发出但设备不动，应继续沿执行链路向下检查。</p>
-
-<p>这套流程最重要的思想是：<strong>每一步都要用证据排除一个假设，再进入下一步。</strong> 如果证据不足，就保留多个可能原因，而不是直接下结论。</p>
-
-## 九、概念对照
+## 八、概念对照<span id="九概念对照"></span>
 
 <table>
 <thead>
@@ -674,6 +577,17 @@ ros2 control list_hardware_interfaces
 </tr>
 </tbody>
 </table>
+
+<section class="takeaway" aria-labelledby="takeaways" id="带走三点">
+<div id="takeaway"></div>
+
+## Takeaways
+
+- 话题出现在 `ros2 topic list` 里，只能确认它已被工具发现。要判断业务节点是否处理了样本，查目标订阅端的接收记录和回调。
+- 判断反馈有多旧，先把采样时刻和观察时刻换算到同一时间基准，再取两者之差。从上次本地接收算起，得到的是多久没收到新反馈。
+- 收到 Deadline 或 Liveliness 事件后，查应用如何处理该事件，再核对控制器输出和驱动反馈，才能判断底盘是否按预期停车。
+
+</section>
 
 ## 参考资料
 

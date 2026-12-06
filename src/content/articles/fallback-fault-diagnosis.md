@@ -22,7 +22,7 @@ flowchart TB
     ActFB -->|激活失败| Danger["高危态：需立即核查硬件与物理安全"]
 ```
 
-这个入口是控制器更新失败。硬件 read/write 返回 ERROR 时，管理器走硬件错误处理与关联控制器停用分支；不能由此推断已经启动同一组备用控制器。
+图中的切换由控制器 update() 返回 ERROR 触发。若报错的是硬件 read() 或 write()，管理器会处理硬件错误并停用关联控制器。此时还需单独核查备用控制器是否已激活。
 
 ## Chain + Fallback：两类必须区分的停用原因
 
@@ -36,21 +36,21 @@ flowchart TB
 > [!TIP]
 > 读切换日志时，不要看到某个控制器被停用就一律归结为“接口冲突”——先核对它是不是落在 `controllers_chain_group` 故障链里，再查它有没有持有 Fallback 需要的 `CommandInterface`。
 
-## Fallback 激活失败的典型排障案例
+<span id="fallback-激活失败的典型排障案例"></span>
+
+## 故障后五层安全核查清单
 
 下面是一条构造的日志，用来说明检查顺序。设备用控制器在激活回调中发现反馈无效，记录 `HandSafeController on_activate ERROR: invalid position feedback`。
 
 > [!WARNING]
-> **Fallback 激活失败 ≠ 系统已进入安全状态**。此时原控制器已停用、Fallback 又未接管成功，机械臂/灵巧手可能处于无主控制、残留旧命令或硬件异常的高危态，必须立刻按下面五层逐一核查。
+> 备用控制器未接管时，先按现场安全方案处置运动风险。安全状态要由驱动与机械反馈确认。
 
-## 故障后五层安全核查清单
+现场稳定后，取这段故障窗口内的记录，逐层确认谁在输出、设备是否已经停稳。
 
-发生控制器 `ERROR` 或 Fallback 切换异常后，先按现场安全方案处置运动风险。现场稳定后，按下面五层回查故障传播。
-
-1. **Controller Lifecycle**：故障控制器、同链控制器与 Fallback 控制器当前分别处于 `ACTIVE`、`INACTIVE` 还是 `FINALIZED`？
-2. **Command Interface 归属**：每个关键关节的 `CommandInterface` 当前被谁 Claim？有没有残留非零速度/力矩缓冲值？
-3. **Hardware Lifecycle 与工作模式**：底层 `HardwareComponent` 是仍处于 `ACTIVE` 还是已转入 `INACTIVE` 或其他状态？伺服模式是否停留在预期状态？
-4. **底层通信健康（CAN-FD / EtherCAT）**：CAN 接口是否进入 bus-off？若走 EtherCAT，检查从站链路状态、工作计数器 WKC 和有效反馈是否还在更新？
-5. **电机物理安全**：按现场安全方案分别确认实际运动、抱闸反馈和驱动安全状态。STO 切断产生转矩的能力，垂直轴仍需防坠；Quick Stop 的减速及后续状态取决于驱动配置。
+- **Controller Lifecycle**：故障控制器、同链控制器与 Fallback 控制器当前分别处于 `ACTIVE`、`INACTIVE` 还是 `FINALIZED`？
+- **Command Interface 归属**：每个关键关节的 `CommandInterface` 当前被谁 Claim？有没有残留非零速度/力矩缓冲值？
+- **Hardware Lifecycle 与工作模式**：底层 `HardwareComponent` 是仍处于 `ACTIVE` 还是已转入 `INACTIVE` 或其他状态？伺服模式是否停留在预期状态？
+- **底层通信健康（CAN-FD / EtherCAT）**：CAN 接口是否进入 bus-off？若走 EtherCAT，检查从站链路状态、工作计数器 WKC 和有效反馈是否还在更新？
+- **电机物理安全**：按现场安全方案分别确认实际运动、抱闸反馈和驱动安全状态。STO 切断产生转矩的能力，垂直轴仍需防坠；Quick Stop 的减速及后续状态取决于驱动配置。
 
 [固定版本 · 同链控制器与接口冲突的处理](https://github.com/ros-controls/ros2_control/blob/34554753d75fcb7e500da541be7ce2d5f4693234/controller_manager/src/controller_manager.cpp#L3560-L3648)

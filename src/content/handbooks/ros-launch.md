@@ -1,55 +1,94 @@
 ---
 title: "ROS2 Launch 功能速查"
-summary: "覆盖 Python Launch 动作、参数传递、命名空间重映射、条件启动与事件钩子。"
+summary: "启动后找不到话题，或参数没有生效？从命名空间推导端点全名，用节点信息和参数读回值检查 Launch 配置。"
 category: "通信与调度"
 date: "2026-12-04"
 order: 3
 readingTime: 6
 shortTitle: "ROS2 Launch"
 spineColor: "#2b7a6c"
+lookup: {"task": "激光话题重映射后去了哪里？", "section": "话题重映射与命名空间", "checks": [{"key": "scan → lidar", "reading": "节点在 /front 下时，相对目标解析为 /front/lidar。目标写成 /lidar 时则落在根命名空间。"}, {"key": "ros2 node info <节点全名>", "reading": "用运行节点的全名查询其实际端点，再到解析后的话题观察数据。"}]}
 ---
 
 <blockquote>
 <p>下文是 Python launch 文件中的动作片段。把要执行的动作加入 generate_launch_description() 返回的 LaunchDescription，包名与可执行文件替换为已安装的名称。</p>
 </blockquote>
 
-## 1. 参数注入
+<span id="1-参数注入"></span>
+
+## 参数从哪里来
 
 ```python
 from launch_ros.actions import Node
 from launch.substitutions import PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
 
-# 方式一：YAML 文件
-Node(
-    package="my_pkg",
-    executable="my_node",
-    parameters=[PathJoinSubstitution([
-        FindPackageShare("my_pkg"), "config", "params.yaml"
-    ])],
-)
+# parameters 接受 YAML 路径或参数字典；两者也可以依次传入。
 
-# 方式二：字典
-Node(
-    package="my_pkg",
-    executable="my_node",
-    parameters=[{"serial_port": "/dev/ttyUSB0", "baud_rate": 115200}],
-)
-
-# 方式三：多个来源，后者覆盖前者
+# 先载入默认配置，再用字典覆盖同名键
 Node(
     package="my_pkg",
     executable="my_node",
     parameters=[
         PathJoinSubstitution([FindPackageShare("my_pkg"), "config", "default.yaml"]),
-        {"override_key": "new_value"},      # 覆盖 YAML 中的同名参数
+        {"serial_port": "/dev/ttyUSB0", "baud_rate": 115200},      # 覆盖 YAML 中的同名参数
     ],
 )
 ```
 
-## 2. 话题重映射
+<span id="8-动态参数声明"></span>
 
-设节点使用相对话题名 scan，并运行于 /front 命名空间。默认解析为 /front/scan；若将 scan 重映射到相对名 lidar，则应在 /front/lidar 上查找端点。若目标写成绝对名 /lidar，端点会出现在根命名空间。用 ros2 node info 核对运行节点实际注册的名称，再决定在哪个话题上观察数据。
+要在启动命令里改串口速率，先声明 launch 参数，再把它传给节点。
+
+```python
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
+baud_rate_arg = DeclareLaunchArgument(
+    "baud_rate",
+    default_value="115200",
+    description="Serial port baud rate",
+)
+
+# 在节点中使用
+Node(
+    package="my_pkg",
+    executable="my_node",
+    parameters=[{"baud_rate": LaunchConfiguration("baud_rate")}],
+)
+```
+
+<span id="13-加载参数文件到-node-namespace"></span>
+
+从文件给带命名空间的节点传参时，YAML 选择器要匹配完整节点名。
+
+```python
+# YAML 内容:
+# /robot_A/controller:
+#   ros__parameters:
+#     kp: 1.0
+#     ki: 0.1
+
+Node(
+    package="my_pkg",
+    executable="controller",
+    name="controller",
+    namespace="robot_A",   # 完整节点名与上面的 YAML 匹配
+    parameters=[PathJoinSubstitution([FindPackageShare("my_pkg"), "config", "pid.yaml"])],
+)
+```
+
+<p>可用 <code>ros2 param get /robot_A/controller kp</code> 核对节点实际使用的值。</p>
+
+<span id="2-话题重映射"></span>
+
+## 话题重映射与命名空间
+
+在 /front 命名空间里，相对名 <span class="ros-topic">scan</span> 会解析为 <span class="ros-topic">/front/scan</span>。把它重映射到相对名 <span class="ros-topic">lidar</span>，就在 <span class="ros-topic">/front/lidar</span> 查找端点；重映射到绝对名 <span class="ros-topic">/lidar</span>，端点便落在根命名空间。
+
+```bash
+ros2 node list             # 先确认节点的完整名称
+ros2 node info /front/lidar_node  # 示例节点名，核对实际登记的发布与订阅端点
+```
 
 ```python
 Node(
@@ -64,7 +103,9 @@ Node(
 
 <p>读这个配置时，先写出节点最终注册的完整话题名，再与对端逐字比较。这里的替换目标以斜杠开头，已经是绝对名；即使把节点移入 robot_A 命名空间，绝对目标仍指向同一话题。要让两个机器人各自拥有一套话题，相关端点应使用随命名空间解析的相对名，或者逐一配置绝对映射。</p>
 
-## 3. 命名空间隔离
+<span id="3-命名空间隔离"></span>
+
+同一个控制节点可以放入不同的命名空间。
 
 ```python
 Node(
@@ -77,9 +118,24 @@ Node(
 # 节点若使用相对名 cmd_vel，它会解析为 /robot_A/cmd_vel
 ```
 
-## 4. 节点组合（ComposableNode）
+<span id="12-给一组话题加前缀"></span>
 
-<p>多个节点加载到同一进程，减少开销。把多个节点的逻辑跑在同一个操作系统进程里，共享同一个地址空间。</p>
+已有驱动若使用绝对话题名，则在启动该驱动的 Node 动作中逐条列出映射。下面给出两个目标端点，便于用 ros2 node info 核对。
+
+```python
+remappings = [
+    ("/camera/image", "/head/camera/image"),
+    ("/camera/info", "/head/camera/info"),
+]
+```
+
+Jazzy 的 rcl 参数解析器对匹配侧的星号返回未实现错误。[Jazzy 实现 · 话题匹配规则](https://github.com/ros2/rcl/blob/jazzy/rcl/src/rcl/arguments.c#L1194-L1226)
+
+<span id="4-节点组合composablenode"></span>
+
+## 节点组合（ComposableNode）
+
+<p>组件容器将多个节点加载到同一进程，节点共享地址空间。</p>
 
 ```python
 from launch_ros.actions import ComposableNodeContainer
@@ -107,21 +163,9 @@ ComposableNodeContainer(
 
 <p>组件实现通常编译为共享库，经注册后由 component container 加载；类一般继承 rclcpp::Node，并提供接受 NodeOptions 的构造函数。</p>
 
-## 5. 生命周期管理
+<span id="6-条件启动"></span>
 
-```python
-from launch_ros.actions import LifecycleNode
-
-my_driver_node = LifecycleNode(
-    package="my_driver",
-    executable="my_driver_node",
-    name="my_driver",
-    namespace="",
-)
-# 仅创建生命周期节点；configure/activate 还需显式转换事件或生命周期管理器。
-```
-
-## 6. 条件启动
+## 按条件或事件启动
 
 ```python
 from launch.actions import DeclareLaunchArgument
@@ -144,10 +188,12 @@ Node(
 ```
 
 ```bash
-ros2 launch my_pkg demo.launch.py use_rviz:=true
+ros2 launch my_pkg demo.launch.py use_rviz:=true  # 本次启动打开条件分支
 ```
 
-## 7. 事件响应
+<span id="7-事件响应"></span>
+
+条件开关在启动时选择分支。运行中若驱动进程退出，可以用事件处理器关闭整组进程。
 
 ```python
 from launch.actions import RegisterEventHandler, EmitEvent
@@ -171,48 +217,23 @@ from launch.actions import TimerAction
 TimerAction(period=3.0, actions=[node_that_needs_other_nodes_ready])
 ```
 
-## 8. 动态参数声明
+<span id="5-生命周期管理"></span>
+
+若下游需要等到驱动激活，先保留生命周期节点动作的句柄。
 
 ```python
-# 声明，提供默认值和描述
-baud_rate_arg = DeclareLaunchArgument(
-    "baud_rate",
-    default_value="115200",
-    description="Serial port baud rate",
-)
+from launch_ros.actions import LifecycleNode
 
-# 在节点中使用
-Node(
-    package="my_pkg",
-    executable="my_node",
-    parameters=[{"baud_rate": LaunchConfiguration("baud_rate")}],
+my_driver_node = LifecycleNode(
+    package="my_driver",
+    executable="my_driver_node",
+    name="my_driver",
+    namespace="",
 )
+# 仅创建生命周期节点；configure/activate 还需显式转换事件或生命周期管理器。
 ```
 
-## 9. 嵌套 Launch
-
-```python
-from launch.actions import IncludeLaunchDescription
-from launch.launch_description_sources import PythonLaunchDescriptionSource
-
-IncludeLaunchDescription(
-    PythonLaunchDescriptionSource([
-        PathJoinSubstitution([FindPackageShare("sensor_pkg"), "launch", "camera.launch.py"])
-    ]),
-    launch_arguments={"resolution": "640x480", "fps": "30"}.items(),
-)
-```
-
-## 10. 环境变量
-
-```python
-from launch.actions import SetEnvironmentVariable
-
-SetEnvironmentVariable("RMW_IMPLEMENTATION", "rmw_cyclonedds_cpp")
-SetEnvironmentVariable("CYCLONEDDS_URI", "file:///config/local.xml")
-```
-
-## 11. 生命周期事件响应
+<span id="11-生命周期事件响应"></span>
 
 <p>等待 lifecycle 节点激活后才启动依赖节点：</p>
 
@@ -228,40 +249,36 @@ RegisterEventHandler(
 )
 ```
 
-## 12. 给一组话题加前缀
+<span id="9-嵌套-launch"></span>
 
-若驱动创建的是相对名，放到命名空间后会统一解析。已有驱动若使用绝对话题名，则在启动该驱动的 Node 动作中逐条列出映射。下面给出两个目标端点，便于用 ros2 node info 核对。
-
-```python
-remappings = [
-    ("/camera/image", "/head/camera/image"),
-    ("/camera/info", "/head/camera/info"),
-]
-```
-
-Jazzy 的 rcl 参数解析器对匹配侧的星号返回未实现错误。[Jazzy 实现 · 话题匹配规则](https://github.com/ros2/rcl/blob/jazzy/rcl/src/rcl/arguments.c#L1194-L1226)
-
-## 13. 加载参数文件到 node namespace
+## 嵌套 Launch
 
 ```python
-# YAML 内容:
-# /robot_A/controller:
-#   ros__parameters:
-#     kp: 1.0
-#     ki: 0.1
+from launch.actions import IncludeLaunchDescription
+from launch.launch_description_sources import PythonLaunchDescriptionSource
 
-Node(
-    package="my_pkg",
-    executable="controller",
-    name="controller",
-    namespace="robot_A",   # 完整节点名与上面的 YAML 匹配
-    parameters=[PathJoinSubstitution([FindPackageShare("my_pkg"), "config", "pid.yaml"])],
+IncludeLaunchDescription(
+    PythonLaunchDescriptionSource([
+        PathJoinSubstitution([FindPackageShare("sensor_pkg"), "launch", "camera.launch.py"])
+    ]),
+    launch_arguments={"resolution": "640x480", "fps": "30"}.items(),
 )
 ```
 
-<p>本例用完整节点名选择参数，命名空间也参与匹配。可用 <code>ros2 param get /robot_A/controller kp</code> 核对节点实际使用的值。</p>
+<span id="10-环境变量"></span>
 
-## 14. 日志级别
+## 环境变量
+
+```python
+from launch.actions import SetEnvironmentVariable
+
+SetEnvironmentVariable("RMW_IMPLEMENTATION", "rmw_cyclonedds_cpp")
+SetEnvironmentVariable("CYCLONEDDS_URI", "file:///config/local.xml")
+```
+
+<span id="14-日志级别"></span>
+
+## 日志级别与输出去向
 
 ```python
 Node(
@@ -277,7 +294,18 @@ Node(
 arguments=["--ros-args", "--log-level", "my_pkg:=debug"]
 ```
 
-<hr/>
+<span id="python-节点的日志输出"></span>
+
+Python 节点已启动，终端迟迟不见 `print()` 的输出时，分别检查输出去向和缓冲。下面把子进程输出送到屏幕，并让 Python 及时刷新标准流。
+
+```python
+monitor = Node(
+    package="my_pkg",
+    executable="monitor",
+    output="screen",
+    additional_env={"PYTHONUNBUFFERED": "1"},
+)
+```
 
 ## 快速对照
 
@@ -336,18 +364,15 @@ arguments=["--ros-args", "--log-level", "my_pkg:=debug"]
 </tbody>
 </table>
 
-## Python 节点的日志输出
+<section class="takeaway" aria-labelledby="takeaways" id="takeaway">
 
-Python 节点已启动，终端迟迟不见 `print()` 的输出时，分别检查输出去向和缓冲。下面把子进程输出送到屏幕，并让 Python 及时刷新标准流。
+## Takeaways
 
-```python
-monitor = Node(
-    package="my_pkg",
-    executable="monitor",
-    output="screen",
-    additional_env={"PYTHONUNBUFFERED": "1"},
-)
-```
+- 端点找不到，先从节点命名空间推导相对名，再读节点实际注册的名称。
+- 参数没有生效，把 YAML 的选择器与完整节点名对上，再读回参数值。
+- 依赖驱动就绪时，观察它进入目标生命周期状态；固定延时只说明经过了多少时间。
+
+</section>
 
 ## 参考资料
 

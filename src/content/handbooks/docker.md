@@ -1,12 +1,13 @@
 ---
 title: "Docker 与 Docker Compose"
-summary: "面向机器人开发环境的镜像分层、设备挂载、宿主机网络与 Compose 多容器编排。"
+summary: "容器里看不到镜像中的文件，或改了源码却没生效？核对 Compose 的实际挂载、运行中容器的环境和编译产物。"
 category: "构建与部署"
 date: "2026-12-04"
 order: 13
 readingTime: 22
 shortTitle: "Docker 与 Compose"
 spineColor: "#7a6a53"
+lookup: {"task": "容器里看不见镜像自带的文件？", "section": "6.1 Volume 类型", "checks": [{"key": "docker compose ps", "reading": "找到该服务对应的运行容器，再执行 docker inspect <容器名> 查看 Mounts。"}, {"key": "Type / Source / Destination", "reading": "bind 挂到同一路径时，空源目录也会遮住镜像内容。远程 daemon 的 Source 要到 daemon 所在主机核对。"}]}
 ---
 
 <blockquote>
@@ -62,7 +63,7 @@ spineColor: "#7a6a53"
 </tbody>
 </table>
 
-<p>核心关系：</p>
+<p>docker build 按 Dockerfile 构建镜像，docker run 用这个镜像创建并启动容器。</p>
 
 ```text
 Dockerfile
@@ -76,7 +77,7 @@ Dockerfile
  Container
 ```
 
-<p>Compose 管理容器的运行配置：</p>
+<p>本例的 compose.yml 定义了 robot、database 和 monitor 三个服务，各启动一个容器。</p>
 
 ```text
               compose.yml
@@ -215,7 +216,7 @@ RUN apt-get update
 RUN apt-get install -y vim
 ```
 
-<p>执行时机：</p>
+<p>构建镜像时，docker build 执行 Dockerfile 中的 RUN 指令。</p>
 
 ```text
 docker build
@@ -233,7 +234,7 @@ docker build
 CMD ["python3", "main.py"]
 ```
 
-<p>执行时机：</p>
+<p>本例用 docker run 启动容器时，容器执行 CMD 指定的默认命令。</p>
 
 ```text
 docker run
@@ -382,7 +383,9 @@ __pycache__
 
 ### 2.7 COPY 与 Volume
 
-假设镜像构建时已将配置复制到 /app/config。启动容器时若将宿主机的空目录挂到同一路径，进程看到的便是空目录。用同一镜像分别在有挂载和无挂载条件下读取该路径，再对照容器的 Mounts，就能判断文件缺在镜像层，还是被运行时挂载遮住了。
+设镜像里已有 `/app/config`，启动时将宿主机的空目录挂到同一路径。此时容器内看到的是空目录。
+
+要判断镜像里是否原本就缺文件，用同一镜像分别在有挂载、无挂载两种条件下读取这个路径，再对照容器的 Mounts。
 
 <p>COPY：</p>
 
@@ -637,7 +640,7 @@ ports:
   - "8080:80"
 ```
 
-<p>才是真正的宿主机端口映射：</p>
+<p>这条 ports 配置把发往宿主机 8080 端口的连接转到容器的 80 端口。</p>
 
 ```text
 Host:8080
@@ -829,7 +832,7 @@ docker compose logs robot
 docker compose logs -f robot
 
 # 最近 100 行
-docker compose logs --tail=100 robot
+docker compose logs --tail=100 robot  # 对照最近一次启动与退出前的报错
 
 # 进入容器
 docker compose exec robot bash
@@ -988,7 +991,7 @@ docker compose pull robot
 docker compose up -d --force-recreate robot
 ```
 
-<p>完整流程：</p>
+<p>发布端推送 v2 镜像后，部署端更新服务的镜像标签、拉取镜像，再重建容器。</p>
 
 ```text
 发布端：
@@ -1034,7 +1037,10 @@ volumes:
   - ./src:/workspace/src
 ```
 
-<p>将宿主机目录挂载进容器。</p>
+镜像构建时即便已有 `/workspace/src`，上面的挂载也会让容器改看宿主机的 `./src`。远程 daemon 使用它所在主机的源目录。
+
+1. 用 `docker compose ps` 找到实际容器，再用 `docker inspect 容器名` 查看 Mounts 的 Type、Source 和 Destination。
+2. 若 Destination 覆盖了镜像中的目录，先检查 Source 里的文件，再决定是否需要重建镜像。
 
 <p>适合：</p>
 
@@ -1076,7 +1082,7 @@ volumes:
 
 <p>默认情况下，同一个 Compose 项目中的服务通常加入同一个网络，可以通过 service 名相互访问。</p>
 
-<p>例如：</p>
+<p>在这个网络中，robot 容器用服务名 database 连接数据库容器的 5432 端口。</p>
 
 ```text
 robot
@@ -1539,113 +1545,34 @@ Image
 
 ## 11. 能力验收清单
 
-<p>不要只以“看懂教程”为掌握标准。</p>
+<span id="dockerfile"></span>
 
-<p>建议达到以下能力：</p>
+**构建镜像。** 给定一个 Dockerfile，先说明基础镜像、工作目录和默认启动程序，再预测替换启动参数的结果。修改一个 COPY 输入，指出从哪层开始重建，并用 .dockerignore 控制构建上下文。区分只用于构建的 ARG 和容器可读的 ENV。
 
-### Dockerfile
+<span id="docker-compose"></span>
 
-<ul>
-<li>能独立解释 FROM、RUN、WORKDIR、COPY、ENV。</li>
-<li>能准确区分 RUN、CMD、ENTRYPOINT。</li>
-<li>能解释 ARG 与 ENV 的区别。</li>
-<li>能解释 Docker build context。</li>
-<li>能解释 Docker layer 和缓存失效。</li>
-<li>能编写 .dockerignore。</li>
-</ul>
+**核对服务配置。** 在 compose.yml 中找到服务名和容器名，判断服务从本地构建还是取现成镜像。用 `docker compose config` 读出最终的环境变量、挂载、端口和网络，说明服务之间如何互访、数据存在哪里。
 
-### Docker Compose
+<span id="docker-cli"></span>
 
-<ul>
-<li>能独立阅读 compose.yml。</li>
-<li>能理解 build 与 image 的区别。</li>
-<li>能解释 environment、volumes、ports。</li>
-<li>能解释 service name 与 container name。</li>
-<li>能使用 docker compose config 检查配置。</li>
-<li>能理解容器间网络和数据卷。</li>
-</ul>
+**更新并核实版本。** 分别走一次本地 build 和镜像仓库 push/pull 的更新路径。跟踪容器的创建、停止、删除与重建，比对更新前后的镜像 ID。执行前说清 stop、rm、rmi 与 compose down 各影响哪个对象。
 
-### Docker CLI
+<span id="工程实践"></span>
 
-<ul>
-<li>能独立构建、拉取、推送镜像。</li>
-<li>能创建、停止、删除容器。</li>
-<li>能进入容器和查看日志。</li>
-<li>能区分 stop、rm、rmi、down。</li>
-<li>能检查镜像更新和容器实际使用的版本。</li>
-</ul>
+**定位运行故障。** 服务起不来时，先查看状态与日志，能进入容器时再核对环境变量和挂载。ROS2 节点互不可见时查容器网络与 DDS 发现；挂载的 C++ 源码已改时，完成 colcon build 并核对实际运行的程序。
 
-### 工程实践
+<span id="12-最终知识模型"></span>
 
-<ul>
-<li>能独立完成一次 Docker 镜像更新和部署。</li>
-<li>能排查容器启动失败。</li>
-<li>能排查 Volume 挂载问题。</li>
-<li>能排查环境变量问题。</li>
-<li>能解释 ROS2 DDS 在 Docker 网络中的发现问题。</li>
-<li>能完成源码挂载、colcon build 和程序更新。</li>
-</ul>
+<section class="takeaway" aria-labelledby="takeaways" id="takeaway">
 
-<hr/>
+## Takeaways
 
-## 12. 最终知识模型
+- 构建看 Dockerfile，运行看 Compose。镜像已更新时，核对现有容器实际引用的镜像 ID。
+- 镜像里有文件，容器里却看不到，先查挂载目标是否覆盖了镜像中的目录。
+- 服务启动失败，先保留状态与日志；容器已退出时，另起诊断容器要匹配原服务的环境与挂载。
 
-```text
-Docker
-│
-├── 1. Build
-│   ├── Dockerfile
-│   ├── FROM / RUN / COPY
-│   ├── ARG / ENV
-│   ├── CMD / ENTRYPOINT
-│   ├── Layer / Cache
-│   └── .dockerignore
-│
-├── 2. Runtime
-│   ├── Container
-│   ├── Environment
-│   ├── Volume
-│   ├── Network
-│   ├── Ports
-│   └── Devices
-│
-├── 3. Compose
-│   ├── Services
-│   ├── Build / Image
-│   ├── Volumes
-│   ├── Networks
-│   ├── Environment
-│   └── Command
-│
-├── 4. Lifecycle
-│   ├── Build
-│   ├── Pull / Push
-│   ├── Run
-│   ├── Stop / Start
-│   ├── Restart
-│   └── Recreate
-│
-└── 5. Debug
-    ├── ps
-    ├── logs
-    ├── exec
-    ├── inspect
-    ├── config
-    └── system df
-```
-
-<p><strong>核心原则：</strong></p>
-
-<ol>
-<li>Dockerfile 决定镜像如何构建。</li>
-<li>Compose 决定容器如何运行。</li>
-<li>Image 和 Container 是两个不同的对象。</li>
-<li>COPY 是构建时复制，Volume 是运行时挂载。</li>
-<li>修改源码不等于重新编译，拉取镜像不等于替换容器。</li>
-<li>遇到问题先观察状态和日志，再进入容器验证，不要一上来就清理或重建。</li>
-<li>机器人部署尤其要关注网络、设备权限、数据持久化和版本可追溯性。</li>
-</ol>
+</section>
 
 ## 参考资料
 
-<ol><li><a href="https://docs.docker.com/reference/dockerfile/">Docker · Dockerfile reference</a>　镜像构建指令及 CMD、ENTRYPOINT 语义</li><li><a href="https://docs.docker.com/reference/compose-file/">Docker · Compose file reference</a>　服务、环境变量与 volumes 挂载配置</li></ol>
+<ol><li><a href="https://docs.docker.com/reference/dockerfile/">Docker · Dockerfile reference</a>　镜像构建指令及 CMD、ENTRYPOINT 语义</li><li><a href="https://docs.docker.com/reference/compose-file/">Docker · Compose file reference</a>　服务、环境变量与 volumes 挂载配置</li><li><a href="https://docs.docker.com/engine/storage/bind-mounts/">Docker · Bind mounts</a>　挂载覆盖已有目录与宿主机路径</li></ol>

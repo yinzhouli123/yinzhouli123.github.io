@@ -1,20 +1,38 @@
 ---
 import { getCollection } from 'astro:content';
+import HandbookRow from "../../components/HandbookRow.astro";
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const withBase = (path: string) => `${base}${path.startsWith('/') ? path : `/${path}`}`;
 const handbooks = (await getCollection('handbooks')).sort((a, b) => a.data.order - b.data.order);
-const categories = ['全部', ...Array.from(new Set(handbooks.map((b) => b.data.category)))];
+const keywords: Record<string, string> = {
+  middleware: '底盘不动 通信断连 发现机制 域隔离 ros2 topic info RMW RTPS',
+  async: '取消竞态 迟到事件 状态机 任务编号',
+  'ros-launch': '参数传递 重映射 remap namespace ros2 param get',
+  'ros-daily': 'colcon source ros2 pkg prefix 录包 rosbag',
+  'ros2-control-source': 'controller_manager 主循环 overrun 接口借用 切换',
+  'ros2-control-jazzy-cheatsheet': '硬件插件 State Interface Command Interface URDF watchdog',
+  'integrated-control-stack-cheatsheet': '双速率 丢帧 状态机 反馈序号',
+  'rt-linux': 'PREEMPT_RT SCHED_FIFO 绑核 内存锁定 唤醒延迟',
+  'ethercat-igh-cheatsheet': 'INIT PREOP SAFEOP SDO ethercat domains',
+  'canopen-canutils-cheatsheet': 'NMT SDO heartbeat can-utils cansend',
+  'cia402-basic-values': 'Controlword Statusword 使能失败 Operation enabled',
+  'fieldbus-cli-cheatsheet': 'ip link candump can-utils ethercat slaves can0',
+  docker: 'Dockerfile 镜像 容器 docker compose config bind mount',
+  'gitlab-ci': '.gitlab-ci.yml 跨架构 arm64 amd64 x86 ctest',
+};
+const tasks = [
+  { label: '查节点、话题和参数', books: ['middleware', 'ros-launch', 'ros-daily'] },
+  { label: '追超时和周期抖动', books: ['async', 'ros2-control-source', 'ros2-control-jazzy-cheatsheet', 'integrated-control-stack-cheatsheet', 'rt-linux'] },
+  { label: '查驱动使能和轴反馈', books: ['middleware', 'ros2-control-jazzy-cheatsheet', 'integrated-control-stack-cheatsheet', 'ethercat-igh-cheatsheet', 'canopen-canutils-cheatsheet', 'cia402-basic-values', 'fieldbus-cli-cheatsheet'] },
+  { label: '查构建和运行环境', books: ['ros-daily', 'docker', 'gitlab-ci'] },
+];
 ---
 
 <BaseLayout title="工程书架 · Robotics Notes">
-  <section class="section">
+  <section class="section shelf-section">
     <div class="wrap">
-      <div class="doc-header">
-        <p class="eyebrow">Bookshelf</p>
+      <div class="doc-header shelf-header">
         <h1>工程书架</h1>
-        <p class="doc-summary">共 {handbooks.length} 本系统级参考手册，按通信与调度、控制与实时、现场总线与驱动、构建与部署分类上架。</p>
       </div>
 
       <div class="glossary-tools">
@@ -22,60 +40,51 @@ const categories = ['全部', ...Array.from(new Set(handbooks.map((b) => b.data.
           type="search"
           id="handbook-search"
           class="glossary-search"
-          placeholder="搜索手册标题、关键词（如 Executor / EtherCAT / Docker）..."
+          aria-label="搜索手册"
+          placeholder="搜索抖动、/cmd_vel、0x6041…"
           autocomplete="off"
         />
-        <div class="glossary-filters" id="handbook-filters" role="group" aria-label="按分类筛选">
-          {categories.map((cat, idx) => (
+        <div class="glossary-filters" id="handbook-filters" role="group" aria-label="按工程问题筛选">
+          {['全部', ...tasks.map((task) => task.label)].map((label, idx) => (
             <button
               type="button"
               class:list={['filter-pill', { active: idx === 0 }]}
-              data-cat={cat}
+              data-task={label}
+              aria-pressed={idx === 0}
             >
-              {cat}
+              {label}
             </button>
           ))}
         </div>
       </div>
 
-      <div class="bookshelf-grid" id="bookshelf-grid">
+      <ul class="handbook-index" id="bookshelf-grid">
         {handbooks.map((book) => (
-          <a
-            class="book-card"
-            href={withBase(`/handbooks/${book.id}/`)}
-            data-category={book.data.category}
-            data-search={`${book.data.title} ${book.data.shortTitle ?? ''} ${book.data.category} ${book.data.summary}`.toLowerCase()}
-          >
-            <span class="book-tag">{book.data.category}</span>
-            <h3 class="book-title">{book.data.shortTitle ?? book.data.title}</h3>
-            <p class="book-summary">{book.data.summary}</p>
-            <div class="book-foot">
-              <span>约 {book.data.readingTime} 分钟</span>
-              <span>翻开 →</span>
-            </div>
-          </a>
+          <HandbookRow book={book} keywords={keywords[book.id]}
+            tasks={tasks.filter((task) => task.books.includes(book.id)).map((task) => task.label).join('|')} />
         ))}
-      </div>
+      </ul>
 
-      <p class="glossary-empty" id="handbook-empty" hidden>没有找到匹配的手册。</p>
+      <p class="glossary-empty" id="handbook-empty" hidden>没有找到匹配的手册。试试缩短关键词，或切换到“全部”。</p>
     </div>
   </section>
 
   <script>
     const searchInput = document.getElementById('handbook-search') as HTMLInputElement | null;
     const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#handbook-filters button'));
-    const cards = Array.from(document.querySelectorAll<HTMLElement>('#bookshelf-grid .book-card'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('#bookshelf-grid > li'));
     const emptyEl = document.getElementById('handbook-empty');
 
-    let activeCat = '全部';
+    let activeTask = '全部';
 
     const applyFilter = () => {
       const q = (searchInput?.value || '').trim().toLowerCase();
+      const terms = q.split(/\s+/).filter(Boolean);
       let shown = 0;
       cards.forEach((card) => {
-        const catMatch = activeCat === '全部' || card.dataset.category === activeCat;
-        const textMatch = !q || (card.dataset.search || '').includes(q);
-        const visible = catMatch && textMatch;
+        const taskMatch = activeTask === '全部' || card.dataset.tasks?.split('|').includes(activeTask);
+        const textMatch = terms.every((term) => card.dataset.search?.includes(term));
+        const visible = Boolean(taskMatch && textMatch);
         card.hidden = !visible;
         if (visible) shown++;
       });
@@ -84,8 +93,11 @@ const categories = ['全部', ...Array.from(new Set(handbooks.map((b) => b.data.
 
     filterButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
-        activeCat = btn.dataset.cat || '全部';
-        filterButtons.forEach((b) => b.classList.toggle('active', b === btn));
+        activeTask = btn.dataset.task || '全部';
+        filterButtons.forEach((b) => {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
         applyFilter();
       });
     });

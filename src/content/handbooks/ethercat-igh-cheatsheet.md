@@ -1,19 +1,30 @@
 ---
 title: "EtherCAT + IgH CLI 高密度速查"
-summary: "EtherCAT 状态机（INIT/PREOP/SAFEOP/OP）、PDO/SDO 映射与 IgH 主站命令行诊断。"
+summary: "EtherCAT 已进 OP，轴位置却读错了？用 IgH 1.6 核对过程数据域的 WKC，再按实际 PDO 映射检查偏移、字节序和单位。"
 category: "现场总线与驱动"
 date: "2026-12-04"
 order: 9
 readingTime: 13
 shortTitle: "EtherCAT 与 IgH"
 spineColor: "#4a6b82"
+lookup: {"task": "从 PDO 字节读出位置反馈", "section": "示例：mapping + 原始字节", "checks": [{"key": "27 00", "reading": "在示例映射中，头两个字节按小端序解出状态字 0x0027。换设备先核对实际 PDO 顺序与偏移。"}, {"key": "20 03 00 00", "reading": "后四字节解出原始位置 800。换算物理位置还要查驱动配置中的单位、符号与缩放。"}]}
 ---
 
 <p class="muted">高密度速查 · EtherCAT / CoE / CiA 402 / IgH EtherLab 1.6</p>
 
 ## EtherCAT + IgH CLI：从健康总线到过程数据
 
-<p class="goal">正常基线：身份与配置匹配，ESM 按序进入 OP，domain WKC 达到期望，Inputs/Outputs 映射正确且按期交换，DC/周期/freshness 合格，驱动状态由新鲜 Statusword 确认。</p>
+轴位置异常时，从主站到应用逐层留证。
+
+<section class="takeaway" aria-labelledby="takeaways" id="takeaway">
+
+## Takeaways
+
+- 读到 OP，先核对从站身份与环位置；再看目标 domain 的实际和期望 WKC。
+- WKC 达标仍读错位置，就按该轴的 PDO 映射复核偏移、类型、字节序和缩放。
+- 数值合理却落后一拍，再对齐应用周期、快照时间和 DC 同步记录。
+
+</section>
 
 ## 正常启动与运行
 
@@ -138,7 +149,12 @@ TxPDO 0x1A00: 6041:00/16 Statusword + 6064:00/32 Position actual
 Input bytes:  27 00 20 03 00 00 → Statusword=0x0027, actual=800
 ```
 
-<p>示例里的 1000 和 800 是映射对象解码出的原始位置值，不能直接读作角度。以反馈帧为例，27 00 解出状态字 0x0027，20 03 00 00 解出原始位置 0x00000320，即十进制 800。该偏移只适用于图示映射；换一台设备时先看其实际 PDO 布局。先看 mapping 再解释字节；CoE 多字节过程数据通常低字节在前。对象单位、符号和缩放以驱动手册/配置为准。</p>
+按图示 PDO 映射解读输入帧，CoE 多字节过程数据通常低字节在前：
+
+- `27 00` 是状态字 0x0027。
+- `20 03 00 00` 是位置原始值 0x00000320，即十进制 800。
+
+目标 1000 和反馈 800 都还带着设备的原始单位。换设备要先确认实际映射，再按驱动手册与配置核对符号、单位和缩放，才能换算角度。
 
 ### 地址映射与交接通道
 
@@ -275,32 +291,20 @@ Input bytes:  27 00 20 03 00 00 → Statusword=0x0027, actual=800
 
 ## 现场只读排查
 
-```
-1. ethercat master  -m 0      # 链路、响应数
-2. ethercat slaves -m 0      # 拓扑、身份线索、ESM
-3. ethercat domains -m 0     # Size、WKC
-4. ethercat config -m 0 -v   # 应用配置意图与附着设备
-5. ethercat domains -m 0 -d 0 -v  # 参与者、方向、原始字节
-6. ethercat pdos -m 0 -p N         # mapping
-7. ethercat upload -m 0 -p N -t TYPE INDEX SUB  # 单对象确认
-8. ethercat crc -m 0          # 物理错误迹象
+```bash
+# 主站 0、domain 0 为示例；按实际拓扑填写从站环位置
+read -r -p "从站环位置: " position
+ethercat master  -m 0      # 链路、响应数
+ethercat slaves -m 0      # 拓扑、身份线索、ESM
+ethercat domains -m 0     # Size、WKC
+ethercat config -m 0 -v   # 应用配置意图与附着设备
+ethercat domains -m 0 -d 0 -v  # 参与者、方向、原始字节
+ethercat pdos -m 0 -p "$position"         # mapping
+ethercat upload -m 0 -p "$position" -t uint16 0x6041 0  # 示例：读该轴的 CiA 402 Statusword
+ethercat crc -m 0          # 物理错误迹象
 ```
 
 <p>先保存证据，不先执行 <code>states</code>、<code>rescan</code>、<code>download</code>。出现 SAFEOP 与 WKC 不匹配时可优先调查该从站，但不能仅凭同时发生就确定唯一因果。</p>
-
-<details>
-
-<summary>用现场记录核对的五个问题</summary>
-
-<ul>
-<li>ESM OP、CiA 402 Operation enabled、hardware ACTIVE 的差别？</li>
-<li>PDO mapping、FMMU、SyncManager、domain 分别回答什么？</li>
-<li>WKC 18/18 能说明什么，Input age 又补充什么？</li>
-<li><code>config -p</code> 为什么和 <code>slaves -p</code> 不同？</li>
-<li>ESI、SII、ESC DPRAM、process image 各在哪里？</li>
-</ul>
-
-</details>
 
 ### 如何解释上述只读观察
 

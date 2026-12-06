@@ -22,8 +22,7 @@ flowchart TB
     M1 -. "提交切换请求，在控制循环中处理" .-> L1
 ```
 
-- **ROS2 管理路径（Executor）**：响应服务请求（如切换控制器、列举硬件接口）、动态参数回调与状态诊断发布，不要求硬实时。
-- **实时控制路径（Control Thread）**：使用独立循环线程，按配置频率尝试执行 `read() → update() → write()`。
+切换控制器时，Executor 线程接收服务请求，控制线程在周期内处理切换。列举硬件接口、处理参数回调和发布诊断也走管理路径；要量一拍的耗时，打点应放在独立控制线程的读、算、写上。
 
 ## `ControllerManager` 核心子系统
 
@@ -46,7 +45,9 @@ flowchart TB
 | **内存锁定** | `mlockall(MCL_CURRENT \| MCL_FUTURE)` | 禁止进程内存被换出到 Swap，降低换页带来的延迟；首次触页仍需另行处理 | **不能消除计算本身超时**，也不会让阻塞驱动变快 |
 
 > [!WARNING]
-> 先核对进程生效的 rtprio、memlock 限额与内核实时调度时间配额。对热路径预分配堆内存、预触碰栈，再检查锁页调用的返回值。三项实时配置全部开启，只能**提高调度可预测性**，绝不等于自动达成“硬实时”。如果 `read()`、`update()` 或 `write()` 本身耗时就超过控制周期（例如 500 Hz 对应 2 ms 周期，但驱动读耗时 30 ms），开启 `SCHED_FIFO` 和 `mlockall` 依然会稳定超时（Overrun）。
+> 先核对生效的 rtprio、memlock 限额和内核实时调度时间配额。热路径预分配堆内存、预触碰栈，并检查锁页调用的返回值。
+
+举个时间预算的例子：500 Hz 的周期只有 2 ms。假如驱动一次同步读取就耗去 30 ms，这一拍已经超期。即使开启 `SCHED_FIFO` 和 `mlockall`，仍要逐段测量 `read()`、`update()` 和 `write()` 才能验证期限。
 
 ## 控制线程退出与清理
 
@@ -59,7 +60,7 @@ flowchart TB
 read -r -p "进程 PID: " pid
 ps -T -p "$pid" -o tid,comm,cls,rtprio,psr
 read -r -p "控制线程 TID: " tid
-chrt -p "$tid"
+chrt -p "$tid"  # 核对该线程实际的调度策略与优先级
 
 # 查看线程当前绑定的 CPU 亲和性掩码
 taskset -pc "$tid"
@@ -72,10 +73,9 @@ vmstat 1 5
 
 # 查看进程内存锁定情况（VmLck 字段应非零）
 grep -E "VmLck|VmRSS" "/proc/$pid/status"
-grep ctxt_switches "/proc/$pid/task/$tid/status"
+grep ctxt_switches "/proc/$pid/task/$tid/status"  # 连续采样才看得出切换次数的变化
 ```
 
-> [!TIP]
-> 排查 500 Hz 周期偶发抖动时，先用 `chrt -p` 和 `taskset -pc` 核对线程配置是否真的生效，再看 `/proc/<PID>/status` 里的进程锁页量；控制线程的切换计数在 `/proc/<PID>/task/<TID>/status`，不要凭配置文件盲信实时参数已生效。
+服务返回时，管理线程已经处理了请求。要回答开头的另一半问题，还得拿控制线程的实际起点去对照计划起点。调度策略、亲和性和锁页量给出了这次测量的环境。
 
 [固定版本入口 · 线程启动、优先级设置与退出](https://github.com/ros-controls/ros2_control/blob/34554753d75fcb7e500da541be7ce2d5f4693234/controller_manager/src/ros2_control_node.cpp)

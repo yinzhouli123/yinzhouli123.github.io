@@ -22,6 +22,7 @@ const { Content, headings } = await render(entry);
   readingTime={entry.data.readingTime}
   sectionLabel="专题手记"
   sectionHref="/articles/"
+  pageId={`${entry.collection}/${entry.id}`}
   headings={headings}
 >
   <Content />
