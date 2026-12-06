@@ -1,0 +1,33 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const articles = (await getCollection('articles')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout title="专题手记 · Robotics Notes">
+  <section class="section">
+    <div class="wrap">
+      <div class="doc-header">
+        <p class="eyebrow">Field Notes</p>
+        <h1>专题手记</h1>
+        <p class="doc-summary">每一篇围绕一个容易踩坑的工程边界展开，配以示意图与可复现判据。</p>
+      </div>
+
+      <ul class="catalog-list">
+        {articles.map((post) => (
+          <li class="catalog-item">
+            <a href={`/articles/${post.id}/`}>
+              <span class="catalog-cat">{post.data.category}</span>
+              <div class="catalog-main">
+                <h3>{post.data.title}</h3>
+                <p>{post.data.summary}</p>
+              </div>
+              <span class="catalog-meta">{post.data.date} · {post.data.readingTime}m</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

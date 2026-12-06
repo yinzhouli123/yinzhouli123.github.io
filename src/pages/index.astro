@@ -1,0 +1,82 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const articles = (await getCollection('articles'))
+  .sort((a, b) => a.data.order - b.data.order)
+  .slice(0, 6);
+const handbooks = (await getCollection('handbooks')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout title="Robotics Notes · 机器人工程手记">
+  <section class="home-hero">
+    <div class="wrap">
+      <p class="eyebrow">Robotics Field Notes</p>
+      <h1>机器人系统的工程手记与速查书架</h1>
+      <p class="intro">
+        记录机器人软件与控制链路的真实边界——从 ROS 2 执行器调度、实时控制循环、现场总线状态机，到具身示范学习的观测对齐与动作编码。
+      </p>
+      <div class="hero-links">
+        <a class="btn" href="/handbooks/">打开工程书架 →</a>
+        <a class="btn ghost" href="/articles/">浏览专题手记</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-header">
+        <div>
+          <h2>工程书架</h2>
+          <p class="section-sub">整本系统速查，写代码与排障时随时翻阅核对。</p>
+        </div>
+        <a class="more-link" href="/handbooks/">全部书目 →</a>
+      </div>
+
+      <div class="bookshelf-grid">
+        {handbooks.map((book) => (
+          <a
+            class="book-card"
+            href={`/handbooks/${book.id}/`}
+            style={`--spine: ${book.data.spineColor}`}
+          >
+            <span class="book-tag">{book.data.category}</span>
+            <h3 class="book-title">{book.data.shortTitle ?? book.data.title}</h3>
+            <p class="book-summary">{book.data.summary}</p>
+            <div class="book-foot">
+              <span>约 {book.data.readingTime} 分钟</span>
+              <span>翻开 →</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-header">
+        <div>
+          <h2>专题手记</h2>
+          <p class="section-sub">单个工程问题拆解，聚焦时序、坐标系与可验证边界。</p>
+        </div>
+        <a class="more-link" href="/articles/">全部手记 →</a>
+      </div>
+
+      <ul class="catalog-list">
+        {articles.map((post) => (
+          <li class="catalog-item">
+            <a href={`/articles/${post.id}/`}>
+              <span class="catalog-cat">{post.data.category}</span>
+              <div class="catalog-main">
+                <h3>{post.data.title}</h3>
+                <p>{post.data.summary}</p>
+              </div>
+              <span class="catalog-meta">{post.data.date} · {post.data.readingTime}m</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

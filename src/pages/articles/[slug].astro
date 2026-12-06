@@ -1,0 +1,28 @@
+---
+import { getCollection, render } from 'astro:content';
+import ReadingLayout from '../../layouts/ReadingLayout.astro';
+
+export async function getStaticPaths() {
+  const articles = await getCollection('articles');
+  return articles.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+---
+
+<ReadingLayout
+  title={entry.data.title}
+  summary={entry.data.summary}
+  category={entry.data.category}
+  date={entry.data.date}
+  readingTime={entry.data.readingTime}
+  sectionLabel="专题手记"
+  sectionHref="/articles/"
+  headings={headings}
+>
+  <Content />
+</ReadingLayout>

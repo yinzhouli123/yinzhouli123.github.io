@@ -1,0 +1,36 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const handbooks = (await getCollection('handbooks')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout title="工程书架 · Robotics Notes">
+  <section class="section">
+    <div class="wrap">
+      <div class="doc-header">
+        <p class="eyebrow">Bookshelf</p>
+        <h1>工程书架</h1>
+        <p class="doc-summary">面向机器人日常研发的系统级参考手册，按通信、控制、现场总线与部署逐步上架。</p>
+      </div>
+
+      <div class="bookshelf-grid">
+        {handbooks.map((book) => (
+          <a
+            class="book-card"
+            href={`/handbooks/${book.id}/`}
+            style={`--spine: ${book.data.spineColor}`}
+          >
+            <span class="book-tag">{book.data.category}</span>
+            <h3 class="book-title">{book.data.shortTitle ?? book.data.title}</h3>
+            <p class="book-summary">{book.data.summary}</p>
+            <div class="book-foot">
+              <span>约 {book.data.readingTime} 分钟</span>
+              <span>翻开 →</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

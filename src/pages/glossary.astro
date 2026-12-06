@@ -1,0 +1,103 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { GLOSSARY_TERMS } from '../data/glossary';
+
+const categories = ['全部', ...Array.from(new Set(GLOSSARY_TERMS.map((t) => t.category)))];
+---
+
+<BaseLayout title="术语表 · Robotics Notes" description="机器人工程核心术语速查：ROS 2 执行模型、实时控制与具身示范学习。">
+  <section class="section">
+    <div class="wrap">
+      <div class="doc-header">
+        <p class="eyebrow">Glossary</p>
+        <h1>术语表</h1>
+        <p class="doc-summary">高频且容易混淆的机器人工程概念，按最小定义与易混边界整理，方便阅读时随时对照。</p>
+      </div>
+
+      <div class="glossary-tools">
+        <input
+          type="search"
+          id="glossary-search"
+          class="glossary-search"
+          placeholder="搜索术语、中文名或关键词（如 Executor / 锚点 / 周期）..."
+          autocomplete="off"
+        />
+        <div class="glossary-filters" id="glossary-filters" role="group" aria-label="按分类筛选">
+          {categories.map((cat, idx) => (
+            <button
+              type="button"
+              class:list={['filter-pill', { active: idx === 0 }]}
+              data-cat={cat}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="glossary-grid" id="glossary-grid">
+        {GLOSSARY_TERMS.map((item) => (
+          <article
+            class="glossary-card"
+            id={item.id}
+            data-category={item.category}
+            data-search={`${item.term} ${item.zh} ${item.category} ${item.definition} ${item.contrast ?? ''}`.toLowerCase()}
+          >
+            <div class="glossary-card-head">
+              <div>
+                <h2 class="glossary-term">{item.term}</h2>
+                <span class="glossary-zh">{item.zh}</span>
+              </div>
+              <span class="glossary-cat">{item.category}</span>
+            </div>
+            <p class="glossary-def">{item.definition}</p>
+            {item.contrast && (
+              <p class="glossary-contrast">
+                <strong>易混边界：</strong>{item.contrast}
+              </p>
+            )}
+            {item.relatedHref && (
+              <div class="glossary-foot">
+                <a href={item.relatedHref}>延伸阅读 · {item.relatedLabel} →</a>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+
+      <p class="glossary-empty" id="glossary-empty" hidden>没有找到匹配的术语。</p>
+    </div>
+  </section>
+
+  <script>
+    const searchInput = document.getElementById('glossary-search') as HTMLInputElement | null;
+    const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#glossary-filters button'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('.glossary-card'));
+    const emptyEl = document.getElementById('glossary-empty');
+
+    let activeCat = '全部';
+
+    const applyFilter = () => {
+      const q = (searchInput?.value || '').trim().toLowerCase();
+      let shown = 0;
+      cards.forEach((card) => {
+        const catMatch = activeCat === '全部' || card.dataset.category === activeCat;
+        const textMatch = !q || (card.dataset.search || '').includes(q);
+        const visible = catMatch && textMatch;
+        card.hidden = !visible;
+        if (visible) shown++;
+      });
+      if (emptyEl) emptyEl.hidden = shown > 0;
+    };
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCat = btn.dataset.cat || '全部';
+        filterButtons.forEach((b) => b.classList.toggle('active', b === btn));
+        applyFilter();
+      });
+    });
+
+    searchInput?.addEventListener('input', applyFilter);
+  </script>
+</BaseLayout>
