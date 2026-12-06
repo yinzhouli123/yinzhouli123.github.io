@@ -7,7 +7,8 @@ const withBase = (path: string) => `${base}${path.startsWith('/') ? path : `/${p
 const articles = (await getCollection('articles'))
   .sort((a, b) => a.data.order - b.data.order)
   .slice(0, 6);
-const handbooks = (await getCollection('handbooks')).sort((a, b) => a.data.order - b.data.order);
+const allHandbooks = (await getCollection('handbooks')).sort((a, b) => a.data.order - b.data.order);
+const handbooks = allHandbooks.slice(0, 6);
 ---
 
 <BaseLayout title="Robotics Notes · 机器人工程手记">
@@ -32,7 +33,7 @@ const handbooks = (await getCollection('handbooks')).sort((a, b) => a.data.order
           <h2>工程书架</h2>
           <p class="section-sub">整本系统速查，写代码与排障时随时翻阅核对。</p>
         </div>
-        <a class="more-link" href={withBase('/handbooks/')}>全部书目 →</a>
+        <a class="more-link" href={withBase('/handbooks/')}>全部书目（{allHandbooks.length}）→</a>
       </div>
 
       <div class="bookshelf-grid">

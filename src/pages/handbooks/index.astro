@@ -5,6 +5,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const withBase = (path: string) => `${base}${path.startsWith('/') ? path : `/${path}`}`;
 const handbooks = (await getCollection('handbooks')).sort((a, b) => a.data.order - b.data.order);
+const categories = ['全部', ...Array.from(new Set(handbooks.map((b) => b.data.category)))];
 ---
 
 <BaseLayout title="工程书架 · Robotics Notes">
@@ -13,15 +14,38 @@ const handbooks = (await getCollection('handbooks')).sort((a, b) => a.data.order
       <div class="doc-header">
         <p class="eyebrow">Bookshelf</p>
         <h1>工程书架</h1>
-        <p class="doc-summary">面向机器人日常研发的系统级参考手册，按通信、控制、现场总线与部署逐步上架。</p>
+        <p class="doc-summary">共 {handbooks.length} 本系统级参考手册，按通信与调度、控制与实时、现场总线与驱动、构建与部署分类上架。</p>
       </div>
 
-      <div class="bookshelf-grid">
+      <div class="glossary-tools">
+        <input
+          type="search"
+          id="handbook-search"
+          class="glossary-search"
+          placeholder="搜索手册标题、关键词（如 Executor / EtherCAT / Docker）..."
+          autocomplete="off"
+        />
+        <div class="glossary-filters" id="handbook-filters" role="group" aria-label="按分类筛选">
+          {categories.map((cat, idx) => (
+            <button
+              type="button"
+              class:list={['filter-pill', { active: idx === 0 }]}
+              data-cat={cat}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="bookshelf-grid" id="bookshelf-grid">
         {handbooks.map((book) => (
           <a
             class="book-card"
             href={withBase(`/handbooks/${book.id}/`)}
             style={`--spine: ${book.data.spineColor}`}
+            data-category={book.data.category}
+            data-search={`${book.data.title} ${book.data.shortTitle ?? ''} ${book.data.category} ${book.data.summary}`.toLowerCase()}
           >
             <span class="book-tag">{book.data.category}</span>
             <h3 class="book-title">{book.data.shortTitle ?? book.data.title}</h3>
@@ -33,6 +57,40 @@ const handbooks = (await getCollection('handbooks')).sort((a, b) => a.data.order
           </a>
         ))}
       </div>
+
+      <p class="glossary-empty" id="handbook-empty" hidden>没有找到匹配的手册。</p>
     </div>
   </section>
+
+  <script>
+    const searchInput = document.getElementById('handbook-search') as HTMLInputElement | null;
+    const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#handbook-filters button'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('#bookshelf-grid .book-card'));
+    const emptyEl = document.getElementById('handbook-empty');
+
+    let activeCat = '全部';
+
+    const applyFilter = () => {
+      const q = (searchInput?.value || '').trim().toLowerCase();
+      let shown = 0;
+      cards.forEach((card) => {
+        const catMatch = activeCat === '全部' || card.dataset.category === activeCat;
+        const textMatch = !q || (card.dataset.search || '').includes(q);
+        const visible = catMatch && textMatch;
+        card.hidden = !visible;
+        if (visible) shown++;
+      });
+      if (emptyEl) emptyEl.hidden = shown > 0;
+    };
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCat = btn.dataset.cat || '全部';
+        filterButtons.forEach((b) => b.classList.toggle('active', b === btn));
+        applyFilter();
+      });
+    });
+
+    searchInput?.addEventListener('input', applyFilter);
+  </script>
 </BaseLayout>
