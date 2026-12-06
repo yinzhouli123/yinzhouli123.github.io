@@ -10,7 +10,7 @@ spineColor: "#2b7a6c"
 ---
 
 <blockquote>
-<p>每个功能给出最小可用示例，不依赖特定项目代码。</p>
+<p>下文是 Python launch 文件中的动作片段。把要执行的动作加入 generate_launch_description() 返回的 LaunchDescription，包名与可执行文件替换为已安装的名称。</p>
 </blockquote>
 
 ## 1. 参数注入
@@ -112,10 +112,11 @@ ComposableNodeContainer(
 ```python
 from launch_ros.actions import LifecycleNode
 
-LifecycleNode(
+my_driver_node = LifecycleNode(
     package="my_driver",
     executable="my_driver_node",
     name="my_driver",
+    namespace="",
 )
 # 仅创建生命周期节点；configure/activate 还需显式转换事件或生命周期管理器。
 ```
@@ -231,7 +232,7 @@ RegisterEventHandler(
 ## 12. 通配符重映射
 
 ```python
-# 把所有 /camera/* 话题重映射到 /head/camera/*
+# 单个 * 匹配一个路径分段，如 /camera/image → /head/camera/image
 remappings=[("/camera/*", "/head/camera/\\1")]
 ```
 

@@ -178,11 +178,8 @@ Dockerfile
 FROM ubuntu:24.04
 
 # 安装依赖
-RUN apt-get update && 
-    apt-get install -y --no-install-recommends 
-        curl 
-        git 
-        vim && 
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends curl git vim && \
     rm -rf /var/lib/apt/lists/*
 
 # 设置工作目录
@@ -617,7 +614,7 @@ services:
 ROS_DOMAIN_ID=30
 ```
 
-<p>这里的 <code>.env</code> 可以为 Compose 文件提供变量插值。</p>
+<p>这里若 shell 没有设置 ROS_DOMAIN_ID，Compose 会把 .env 中的 30 填到 environment。先运行 <code>docker compose config</code> 看解析值，再在运行中的服务执行 <code>docker compose exec robot printenv ROS_DOMAIN_ID</code> 核对容器实际环境。</p>
 
 <p>注意：</p>
 
@@ -1516,7 +1513,6 @@ Image
 <li><a href="https://github.com/docker/getting-started">Docker Getting Started</a></li>
 <li><a href="https://github.com/docker/awesome-compose">Awesome Compose</a></li>
 <li><a href="https://github.com/osrf/docker_images">OSRF Docker Images</a></li>
-<li><a href="https://docs.docker.com/guides/ros2/">ROS2 Docker Guide</a></li>
 </ul>
 
 <hr/>

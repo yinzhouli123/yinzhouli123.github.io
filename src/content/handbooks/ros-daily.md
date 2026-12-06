@@ -20,7 +20,7 @@ spineColor: "#2b7a6c"
 source /opt/ros/jazzy/setup.bash
 # 开发工作空间 overlay
 source ~/workspace/install/setup.bash
-ros2 pkg prefix <pkg>
+ros2 pkg prefix example_driver  # 替换为正在排查的包名
 ```
 
 <p>先 underlay，再 overlay。切回干净稳定环境时开新 shell，只加载所需 underlay；不要认为在同一终端重新 source 底层就能清除全部旧路径。编译和运行环境分开核对；查找配置文件的示例见下文“包与配置文件路径”。</p>
@@ -51,15 +51,15 @@ ros2 pkg prefix <pkg>
 
 ### 话题录制
 
-```
+```bash
 ros2 bag record -a # 录制所有话题
-ros2 bag record -o my_bag /topic1 /topic2 # 录制指定话题到指定文件
+ros2 bag record -o my_bag /topic1 /topic2 # 录制指定话题到 my_bag 目录
 ros2 bag record -e "^/can.*" # 正则匹配
 ```
 
 ### 话题回放
 
-```
+```bash
 ros2 bag play my_bag/
 ros2 bag play my_bag/ --loop
 ros2 bag play my_bag/ --rate 0.5
@@ -69,7 +69,7 @@ ros2 bag play my_bag/ --remap /can0/receive:=/can1/receive # 重映射
 
 ### 话题查看
 
-```
+```bash
 ros2 bag info my_bag/
 ```
 
@@ -228,7 +228,7 @@ export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 <p><strong>DDS序列化</strong>
 ROS2 / DDS 里序列化的意思是：把内存里的消息结构体变成网络传输的字节流，对面收到再还原回来。
 发布节点-&gt; 序列化 -&gt; 字节流 -&gt; 反序列化 -&gt; 消息对象
-DDS 序列化开销：内存拷贝、类型反射、协议膨胀</p>
+排查开销时分别观察序列化、缓冲区复制和传输；静态类型支持与动态类型支持的执行路径可能不同。</p>
 
 <p>消息布局与类型扩展规则不能单独保证 memcpy 或零拷贝，需核对 RMW/DDS 版本、类型支持、共享内存与 loaned-message 路径。</p>
 

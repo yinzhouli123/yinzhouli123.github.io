@@ -4,7 +4,7 @@ summary: "SocketCAN 接口配置、NMT/PDO/SDO 报文结构与 candump/cansend �
 category: "现场总线与驱动"
 date: "2026-12-04"
 order: 10
-readingTime: 16
+readingTime: 17
 shortTitle: "CANopen 与 can-utils"
 spineColor: "#4a6b82"
 ---
@@ -226,13 +226,13 @@ Reset communication 82 → 重置通信部分并重新初始化
 
 583  4B 41 60 00 A7 00 00 00
      ↑ 成功，2-byte data
-值 = 0x00A7（小端）
+值 = 0x00A7（小端），末尾两字节为填充
 
 583  80 41 60 00 xx xx xx xx
      ↑ abort，后四字节为 abort code
 ```
 
-<p>CANopen从客户端视角命名：upload是读，download是写。命令字节已经编码传输方向和有效长度；数据不超过4 byte时可用expedited传输。timeout表示未按时完成；abort表示收到明确失败回复。</p>
+<p>上面的请求与两个候选回复均为构造报文。4B 表示返回两个有效数据字节，80 表示失败；收到其中一种就按该分支解释。CANopen 从客户端视角命名：upload是读，download是写。命令字节已经编码传输方向和有效长度；数据不超过4 byte时可用expedited传输。timeout表示未按时完成；abort表示收到明确失败回复。</p>
 
 ## CiA 402 常用对象与状态
 

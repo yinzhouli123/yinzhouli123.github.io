@@ -13,7 +13,7 @@ spineColor: "#4a6b82"
 
 ## 现场总线工具的适用层次
 
-<p class="goal">只读观察优先；任何会改变从站状态、对象字典、寄存器、SII 或向 CAN 总线发帧的命令，都先确认设备、轴号和安全条件。</p>
+<p class="goal">遇到多台主站或重复型号的驱动器，先用 <code>ethercat master</code>、<code>ethercat slaves -m 0</code> 确认目标主站与环位置，再把所选主站和位置带入后续的只读查询。这里的 0 是示例主站编号。任何会改变从站状态、对象字典、寄存器、SII 或向 CAN 总线发帧的命令，都先确认设备、轴号和安全条件。</p>
 
 ## IgH / EtherLab ethercat
 

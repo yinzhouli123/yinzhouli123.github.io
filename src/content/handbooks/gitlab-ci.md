@@ -15,7 +15,7 @@ spineColor: "#7a6a53"
 
 ## 调度与数据传递
 
-读一条 build → test 依赖时，先区分三种现象。Pipeline 里没有 test，先检查创建规则；test 尚在等待 build 时，检查 needs 指向的任务；状态已是 pending 时，检查符合全部 tags 的 Runner 是否在线、有空闲槽位；test 已运行却找不到二进制，则沿 build 的产物路径和 test 的下载目录追踪。只有最后一种现象能说明任务已经进入执行环境。
+读一条 build → test 依赖时，先看任务停在哪一步。Pipeline 里没有 test，先检查创建规则；test 尚在等待 build 时，检查 needs 指向的任务；状态已是 pending 时，检查符合全部 tags 的 Runner 是否在线、有空闲槽位；test 已运行却找不到二进制，则沿 build 的产物路径和 test 的下载目录追踪。看到 test 的脚本日志，才能判断它已经获得执行环境。
 
 <table>
 <thead>
@@ -91,7 +91,7 @@ test_core:
 
 ## 宿主、镜像与二进制
 
-<p>编译器是一个要在 Runner 上运行的程序，它生成的文件则要在目标机上运行。这是两个独立的架构要求。若在 x86_64 Runner 上用交叉工具链构建 arm64 程序，构建成功证明工具链能在 Runner 上工作；若同一个 Runner 随即直接运行目标二进制，CPU 仍需能执行该指令集，或环境须提供相应模拟支持。下面三条命令分别核对宿主、镜像元数据与实际产物。</p>
+<p>编译器是一个要在 Runner 上运行的程序，它生成的文件则要在目标机上运行。这是两个独立的架构要求。若在 x86_64 Runner 上用交叉工具链构建 arm64 程序，构建成功证明工具链能在 Runner 上工作；若同一个 Runner 随即直接运行目标二进制，CPU 仍需能执行该指令集，或环境须提供相应模拟支持。依次核对执行环境、镜像元数据与实际 ELF。即使架构一致，目标机缺少 ELF 声明的动态加载器也可能无法启动。</p>
 
 ## 检查命令
 
@@ -99,6 +99,7 @@ test_core:
 uname -m
 docker image inspect --format '{{.Os}}/{{.Architecture}}' IMAGE
 file PATH_TO_BINARY
+readelf -l PATH_TO_BINARY | grep interpreter  # 动态链接 ELF 的加载器路径
 ```
 
 <p>若三者不同，先确认是原生执行、交叉编译还是模拟执行，再解释构建通过与目标机运行之间的差异。</p>

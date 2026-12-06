@@ -4,7 +4,7 @@ summary: "EtherCAT 状态机（INIT/PREOP/SAFEOP/OP）、PDO/SDO 映射与 IgH �
 category: "现场总线与驱动"
 date: "2026-12-04"
 order: 9
-readingTime: 13
+readingTime: 14
 shortTitle: "EtherCAT 与 IgH"
 spineColor: "#4a6b82"
 ---
@@ -138,7 +138,7 @@ TxPDO 0x1A00: 6041:00/16 Statusword + 6064:00/32 Position actual
 Input bytes:  27 00 20 03 00 00 → Statusword=0x0027, actual=800
 ```
 
-<p>示例里的 1000 和 800 是映射对象解码出的原始位置值，不能直接读作角度。前两个字节属于控制字或状态字，随后四个字节才属于位置对象。先看 mapping 再解释字节；CoE 多字节过程数据通常低字节在前。对象单位、符号和缩放以驱动手册/配置为准。</p>
+<p>示例里的 1000 和 800 是映射对象解码出的原始位置值，不能直接读作角度。以反馈帧为例，27 00 解出状态字 0x0027，20 03 00 00 解出原始位置 0x00000320，即十进制 800。该偏移只适用于图示映射；换一台设备时先看其实际 PDO 布局。先看 mapping 再解释字节；CoE 多字节过程数据通常低字节在前。对象单位、符号和缩放以驱动手册/配置为准。</p>
 
 ### 工程速查 · 状态与映射
 

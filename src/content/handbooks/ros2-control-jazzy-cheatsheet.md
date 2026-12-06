@@ -46,7 +46,7 @@ spineColor: "#c15f3c"
 
 <p>非链式按加载顺序更新，链式按接口依赖由上游先更新。限幅层可导出 reference interfaces 供上游 claim，但链式结构本身不代表功能安全认证。</p>
 
-<p>STRICT 不是事务回滚保证，SwitchController 没有 atomic 参数。切换后同时检查返回结果、实际状态和接口 claim，设计部分切换失败时的动作。项目里的 SafetyController、realtime_controller_manager 与 phase timestamp 方案不等同上游标准组件。</p>
+<p>STRICT 不是事务回滚保证，SwitchController 没有 atomic 参数。切换后同时检查返回结果、实际状态和接口 claim，设计部分切换失败时的动作。现场若有自定义安全控制器，接口归属和实际输出还要在该插件中核对。</p>
 
 <p>依据：硬件接口开发 [3]、控制链 [4]、SwitchController 固定源码 [5]。</p>
 
@@ -208,7 +208,7 @@ t_k 开始
 下一通信周期产生新 Inputs → 新 StateSnapshot
 ```
 
-<p><code>period</code> 是相邻 update 起始时间差，不是 update 函数执行耗时。积分/差分使用实际 period，不要硬编码 <code>0.002</code>。</p>
+<p>主循环传给管理器的 <code>period</code> 是两轮实际起点之差。低频同步控制器传入控制律的 period 按它自己的触发间隔计算。积分/差分使用实际 period，不要硬编码 <code>0.002</code>。</p>
 
 ## 状态快照契约
 
@@ -394,7 +394,7 @@ controller command interfaces
 
 ### 工程速查 · 状态与接口占用
 
-<p>基线为 Jazzy 文档与 ros2_control 固定提交 <code>b558c3ab693fbf9aa472392cafc0c0f14f9fc549</code>。使用时须核对安装版本，使用时核对包版本与 <code>--help</code>；文档核对不等于已通过编译或真机验证。</p>
+<p>生命周期、插件与 CLI 按 Jazzy 文档核查；切换服务定义见提交 <code>b558c3ab</code>，主循环追踪见 <code>34554753d</code>。记录部署的包版本，再用本机 <code>--help</code> 对照命令参数。</p>
 
 ```bash
 ros2 control list_controllers

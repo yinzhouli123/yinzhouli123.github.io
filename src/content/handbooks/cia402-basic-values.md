@@ -4,7 +4,7 @@ summary: "伺服驱动器 Controlword（0x6040）、Statusword（0x6041）位定
 category: "现场总线与驱动"
 date: "2026-12-04"
 order: 11
-readingTime: 3
+readingTime: 4
 shortTitle: "CiA 402 状态字速查"
 spineColor: "#4a6b82"
 ---
@@ -51,7 +51,7 @@ spineColor: "#4a6b82"
 
 ## Statusword 状态解码
 
-读数示例：0x0427 与 0x0027 的原始值不同，但分别与 0x006F 按位与，结果均为 0x0027，因而在下表中都匹配 Operation enabled。筛掉的位仍可携带其他状态信息。保留原始字供后续解释，同时用掩码结果判定状态。
+读数示例：0x0427 与 0x0027 的原始值不同，但分别与 0x006F 按位与，结果均为 0x0027，因而在下表中都匹配 Operation enabled。0x0427 多出的 0x0400 对应 bit 10。这一位在状态掩码之外，其意义要结合设备和当前工作模式解释。保留原始字供后续解释，同时用掩码结果判定状态。
 
 <table>
 <thead><tr><th>状态</th><th>用于筛选的掩码</th><th>筛选结果应等于</th></tr></thead>

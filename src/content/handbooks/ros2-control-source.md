@@ -4,7 +4,7 @@ summary: "沿 controller_manager 主循环追踪 read/update/write、接口借�
 category: "控制与实时"
 date: "2026-12-04"
 order: 5
-readingTime: 5
+readingTime: 6
 shortTitle: "ros2_control 源码导读"
 spineColor: "#c15f3c"
 ---
@@ -83,7 +83,7 @@ spineColor: "#c15f3c"
 
 <p>沿 controller 列表检查活动状态、更新频率及触发条件，再定位 trigger_update 的时间参数。主循环提供触发机会，各控制器的实际更新间隔可与主循环周期不同。分析异步 controller 时，还需区分发起一次触发与后台更新完成。</p>
 
-<p><strong>算例</strong>：在理想的 1 kHz 主循环中，250 Hz 同步 controller 平均每 4 ms 更新一次。四轮是标称调度关系；实际间隔需读取时戳，不能把每一次主循环都计为 controller 完成了一次更新。更新条件与 trigger_update [9]</p>
+<p><strong>算例</strong>：在理想的 1 kHz 主循环中，250 Hz 同步 controller 平均每 4 ms 更新一次。假设该控制器上次在 8.0 ms 执行，本次在 12.2 ms 执行，即使主循环上一拍离本拍只有 1.0 ms，两次控制器更新起点仍相隔 4.2 ms。此例为构造时刻。四轮是标称调度关系；实际间隔需读取时戳，不能把每一次主循环都计为 controller 完成了一次更新。更新条件与 trigger_update [9]</p>
 
 ## write：错误处理与硬件反馈
 
