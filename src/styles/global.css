@@ -560,6 +560,7 @@ svg {
 }
 
 .doc-summary {
+  text-wrap: balance;
   margin: 16px 0 0;
   font-family: var(--serif);
   font-size: 16.5px;
@@ -763,8 +764,9 @@ svg {
 /* ---------- Prose Typography ---------- */
 .prose {
   min-width: 0;
-  font-size: 16.5px;
-  line-height: 1.88;
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  line-height: 1.8;
   color: var(--ink);
 }
 
@@ -788,8 +790,9 @@ svg {
 }
 
 .prose h2 {
-  margin: 48px 0 16px;
-  padding-top: 20px;
+  margin: 38px 0 12px;
+  padding-top: 16px;
+  text-wrap: balance;
   border-top: 1px solid var(--rule);
   font-family: var(--serif);
   font-size: 24px;
@@ -816,17 +819,17 @@ svg {
 }
 
 .prose p {
-  margin: 0 0 18px;
+  margin: 0 0 14px;
 }
 
 .prose ul,
 .prose ol {
-  margin: 0 0 18px;
+  margin: 0 0 14px;
   padding-left: 1.45em;
 }
 
 .prose li {
-  margin: 6px 0;
+  margin: 4px 0;
 }
 
 .prose a {
@@ -886,6 +889,10 @@ svg {
 
 .callout-body> :first-child {
   margin-top: 0;
+}
+
+.prose .callout-body p {
+  margin-block-end: 0;
 }
 
 .callout-body> :last-child {
@@ -1037,7 +1044,8 @@ svg {
 
 /* Tables */
 .table-wrap {
-  margin: 24px 0;
+  position: relative;
+  margin: 14px 0 18px;
   overflow-x: auto;
   background: var(--card);
   border: 1px solid var(--rule);
@@ -1062,10 +1070,44 @@ svg {
 
 .prose th,
 .prose td {
-  padding: 10px 14px;
+  padding: 8px 12px;
+  font-variant-numeric: tabular-nums;
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--rule);
+}
+
+.prose :is(td, th)[align="right"] {
+  text-align: right;
+  white-space: nowrap;
+}
+.prose .nowrap {
+  white-space: nowrap;
+}
+.table-wrap.show-records > table:first-child {
+  position: absolute;
+  inset-inline-start: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.table-wrap.show-records {
+  overflow: clip;
+}
+.prose .table-records tbody + tbody {
+  border-top: 2px solid var(--rule);
+}
+.prose .table-records th {
+  white-space: normal;
+  width: 30%;
+}
+.prose .table-records .record-heading {
+  width: auto;
+  background: var(--paper-2);
+  text-align: left;
+}
+.prose .table-records th[scope="row"] {
+  background: var(--card);
+  color: var(--muted);
 }
 
 .prose th {
@@ -1082,7 +1124,7 @@ svg {
 /* Excalidraw & Transparent Diagram Integration */
 .prose figure.diagram-figure,
 .prose p:has(> img:only-child) {
-  margin: 28px 0;
+  margin: 22px 0;
   text-align: center;
 }
 
@@ -1106,7 +1148,8 @@ svg {
 }
 
 .diagram-caption {
-  margin-top: 10px;
+  margin: 8px 0 0;
+  line-height: 1.55;
   font-size: 13px;
   color: var(--muted);
   text-align: center;
@@ -1472,57 +1515,17 @@ svg {
     animation-duration: 0.01ms !important;
   }
 }
-/* 控制循环样稿：以正文的自然换行为基准调整阅读节奏。 */
-.prose[data-control-loop] {
-  font-size: 17px;
-  line-height: 1.8;
-}
-.prose[data-control-loop] p,
-.prose[data-control-loop] :is(ol, ul) {
-  margin-bottom: 14px;
-}
-.prose[data-control-loop] li {
-  margin-block: 4px;
-}
-.prose[data-control-loop] h2 {
-  margin: 38px 0 12px;
-  padding-top: 16px;
-}
-.prose[data-control-loop] .table-wrap {
-  margin: 14px 0 18px;
-}
-.prose[data-control-loop] :is(td, th) {
-  padding: 8px 12px;
-  font-variant-numeric: tabular-nums;
-}
-.prose[data-control-loop] :is(td, th)[align="right"] {
-  text-align: right;
-  white-space: nowrap;
-}
-.prose[data-control-loop] td:nth-child(2) {
-  white-space: nowrap;
-}
-.reading-main:has(> [data-control-loop]) .doc-summary,
-.prose[data-control-loop] h2 {
-  text-wrap: balance;
-}
-.prose[data-control-loop] figure.diagram-figure {
-  margin: 22px 0;
-}
-.prose[data-control-loop] .diagram-caption {
-  margin: 8px 0 0;
-  line-height: 1.55;
-}
+
 @media (max-width: 640px) {
-  .prose[data-control-loop] {
+  .reading-main .prose {
     font-size: 16px;
     line-height: 1.8;
   }
-  .prose[data-control-loop] h2 {
+  .reading-main .prose h2 {
     margin-top: 30px;
     font-size: 22px;
   }
-  .prose[data-control-loop] :is(td, th) {
+  .prose :is(td, th) {
     padding: 7px 9px;
   }
 }

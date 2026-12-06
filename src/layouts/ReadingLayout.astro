@@ -16,7 +16,6 @@ interface Props {
   sectionLabel: string;
   sectionHref: string;
   headings: Heading[];
-  controlLoopSample?: boolean;
 }
 
 const {
@@ -28,7 +27,6 @@ const {
   sectionLabel,
   sectionHref,
   headings,
-  controlLoopSample = false,
 } = Astro.props;
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -101,7 +99,7 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
           </details>
         )}
 
-        <article class="prose" id="article-content" data-control-loop={controlLoopSample || undefined}>
+        <article class="prose" id="article-content">
           <slot />
         </article>
       </div>
@@ -331,14 +329,66 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
           .catch(() => {});
       }
 
-      // 4. Wrap tables for clean horizontal scroll without shrinking columns
+      // Retain a native comparison table whenever it fits. On narrow screens,
+      // a wide matrix also has a field/value view with its row labels repeated.
       article.querySelectorAll('table').forEach((table) => {
-        if (table.parentElement && !table.parentElement.classList.contains('table-wrap')) {
-          const wrap = document.createElement('div');
-          wrap.className = 'table-wrap';
-          table.replaceWith(wrap);
-          wrap.appendChild(table);
+        const wrap = document.createElement('div');
+        wrap.className = 'table-wrap';
+        table.replaceWith(wrap);
+        wrap.appendChild(table);
+
+        table.querySelectorAll('td').forEach((cell) => {
+          const text = cell.textContent?.trim() || '';
+          if (/^[pse][₀-₉₊₋ₖ]+ [−+] [pse][₀-₉₊₋ₖ]+$/u.test(text)) {
+            cell.classList.add('nowrap');
+          }
+        });
+        const labels = Array.from(table.tHead?.rows[0]?.cells ?? []);
+        const rows = Array.from(table.tBodies).flatMap((body) => Array.from(body.rows));
+        if (labels.length < 2 || !rows.length || rows.some((row) =>
+          row.cells.length !== labels.length || Array.from(row.cells).some((cell) =>
+            cell.colSpan !== 1 || cell.rowSpan !== 1))) return;
+
+        let records: HTMLTableElement | undefined;
+        function updateTable() {
+          const narrow = wrap.clientWidth < 540;
+          const dense = labels.length >= 4 && rows.some(row => (row.textContent || '').length > 50);
+          const showRecords = narrow && (table.scrollWidth > wrap.clientWidth + 1 || dense);
+          if (showRecords && !records) {
+            records = document.createElement('table');
+            records.className = 'table-records';
+            for (const row of rows) {
+              const body = records.createTBody();
+              const heading = document.createElement('th');
+              heading.className = 'record-heading';
+              heading.scope = 'rowgroup';
+              heading.colSpan = 2;
+              heading.append(labels[0].textContent + ' · ', ...copyCell(row.cells[0]));
+              body.insertRow().append(heading);
+              for (let i = 1; i < labels.length; i++) {
+                const line = body.insertRow();
+                const field = document.createElement('th');
+                field.scope = 'row';
+                field.textContent = labels[i].textContent;
+                line.append(field);
+                const value = line.insertCell();
+                value.append(...copyCell(row.cells[i]));
+                if (row.cells[i].getAttribute('align') === 'right') value.setAttribute('align', 'right');
+              }
+            }
+            wrap.appendChild(records);
+          }
+          wrap.classList.toggle('show-records', showRecords);
+          if (records) records.hidden = !showRecords;
         }
+        function copyCell(cell: HTMLTableCellElement): ChildNode[] {
+          const clone = cell.cloneNode(true) as HTMLTableCellElement;
+          clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+          return Array.from(clone.childNodes);
+        }
+        updateTable();
+        new ResizeObserver(updateTable).observe(wrap);
+        document.fonts.ready.then(updateTable);
       });
 
       // 4. Render alt captions & click-to-zoom lightbox
