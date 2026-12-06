@@ -1489,11 +1489,22 @@ svg {
   padding-top: 16px;
 }
 .prose[data-control-loop] .table-wrap {
-  margin: 18px 0;
+  margin: 14px 0 18px;
 }
 .prose[data-control-loop] :is(td, th) {
   padding: 8px 12px;
   font-variant-numeric: tabular-nums;
+}
+.prose[data-control-loop] :is(td, th)[align="right"] {
+  text-align: right;
+  white-space: nowrap;
+}
+.prose[data-control-loop] td:nth-child(2) {
+  white-space: nowrap;
+}
+.reading-main:has(> [data-control-loop]) .doc-summary,
+.prose[data-control-loop] h2 {
+  text-wrap: balance;
 }
 .prose[data-control-loop] figure.diagram-figure {
   margin: 22px 0;
