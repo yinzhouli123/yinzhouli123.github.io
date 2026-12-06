@@ -16,6 +16,7 @@ flowchart TB
     E["消息到达 / 定时器就绪"] --> W["WaitSet 发现就绪实体"]
     W --> G{"Callback Group 允许并发？"}
     G -->|允许且有空闲线程| C["Executor 线程取得执行机会"]
+    G -->|组被占用或线程忙| P["保持就绪，等待执行机会"]
     C --> O["线程在 CPU 上运行回调"]
 ```
 
@@ -89,7 +90,7 @@ if (!have_sample || now_ns < last_valid_state.timestamp_ns ||
 
 ### Atomic 与 Release / Acquire 语义
 
-把 `position` 和 `velocity` 拆成两个独立的 `std::atomic<double>` 可以消除单字段的 Data Race，但**无法保证两个字段来自同一时刻的一致快照**。下面只发布一次，发布后写端不再修改 shared_data。对于发布-订阅标志，标准配对写法为：
+把 `position` 和 `velocity` 拆成两个独立的 `std::atomic<double>` 可以消除单字段的 Data Race，但**无法保证两个字段来自同一时刻的一致快照**。下面只发布一次，发布后写端不再修改 shared_data。例如初始化完成时的一次性通知，可以这样写：
 
 ```cpp
 // 发布端
@@ -101,6 +102,8 @@ if (ready.load(std::memory_order_acquire)) {
   use(shared_data);  // 建立 happens-before 关系，但不使 shared_data 本身成为原子对象
 }
 ```
+
+若写端反复覆盖多字段，一枚 ready 标志无法保护读者还在使用的旧数据。应采用有明确读写所有权的缓冲或锁内整包复制。
 
 ## Executor、Wait Set 与 Callback Group
 
@@ -119,6 +122,8 @@ if (ready.load(std::memory_order_acquire)) {
 | :--- | :--- | :--- | :--- |
 | **Callback Group 死锁** | 回调 A 内部同步 `future.wait()`，而 Service 响应回调又落在同一个 `MutuallyExclusive` 组内 | 不需要（即使 `MultiThreadedExecutor` 有空闲线程也会卡死） | 回调 A 占住组权限不放，响应回调永远拿不到组权限；解法：改为异步回调或在有空闲工作线程的多线程 Executor 中把 Client 放到独立 Callback Group |
 | **Mutex 死锁** | 线程 A 持锁 1 等锁 2，线程 B 持锁 2 等锁 1 | 需要至少两个并发执行流 | 形成锁获取环路；解法：统一加锁顺序、使用 `std::scoped_lock` 或减少持锁范围 |
+
+单线程 Executor 中，把 Client 挪到另一组仍然没有第二条线程来接响应。回调应交还执行权，再由异步完成路径处理结果。
 
 ## 工程排查顺序
 

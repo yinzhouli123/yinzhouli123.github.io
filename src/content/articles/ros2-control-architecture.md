@@ -33,7 +33,7 @@ flowchart TB
 2. **Controller Loader**：通过 `pluginlib` 动态加载控制器插件。
 3. **Lifecycle 管理**：驱动控制器的 `configure / activate / deactivate / cleanup` 状态机。
 4. **Switching 调度**：在安全边界执行控制器切换与硬件命令模式切换。
-5. **Update Loop**：按各控制器独立频率触发 `update()` 并写回硬件命令。
+5. **控制器更新调度**：周期主循环位于 `ros2_control_node.cpp` 创建的控制线程里。它调用管理器的 `update()` 写命令接口，再调用 `write()` 把命令交给资源层。
 
 ## 三项 Linux 实时配置的真实边界
 
@@ -46,7 +46,7 @@ flowchart TB
 | **内存锁定** | `mlockall(MCL_CURRENT \| MCL_FUTURE)` | 禁止进程内存被换出到 Swap，降低换页带来的延迟；首次触页仍需另行处理 | **不能消除计算本身超时**，也不会让阻塞驱动变快 |
 
 > [!WARNING]
-> 三项实时配置全部开启，只能**提高调度可预测性**，绝不等于自动达成“硬实时”。如果 `read()`、`update()` 或 `write()` 本身耗时就超过控制周期（例如 500 Hz 对应 2 ms 周期，但驱动读耗时 30 ms），开启 `SCHED_FIFO` 和 `mlockall` 依然会稳定超时（Overrun）。
+> 先核对进程生效的 rtprio、memlock 限额与内核实时调度时间配额。对热路径预分配堆内存、预触碰栈，再检查锁页调用的返回值。三项实时配置全部开启，只能**提高调度可预测性**，绝不等于自动达成“硬实时”。如果 `read()`、`update()` 或 `write()` 本身耗时就超过控制周期（例如 500 Hz 对应 2 ms 周期，但驱动读耗时 30 ms），开启 `SCHED_FIFO` 和 `mlockall` 依然会稳定超时（Overrun）。
 
 ## 控制线程退出与清理
 
@@ -65,10 +65,10 @@ chrt -p "$tid"
 taskset -pc "$tid"
 
 # 按线程维度实时观察 CPU 占用与线程名
-top -H -p "$pid"
+top -b -H -n 1 -p "$pid"
 
 # 观察系统上下文切换与 Swap 换页活动
-vmstat 1
+vmstat 1 5
 
 # 查看进程内存锁定情况（VmLck 字段应非零）
 grep -E "VmLck|VmRSS" "/proc/$pid/status"

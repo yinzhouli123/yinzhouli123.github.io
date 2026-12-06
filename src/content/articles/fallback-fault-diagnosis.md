@@ -22,21 +22,23 @@ flowchart TB
     ActFB -->|激活失败| Danger["高危态：需立即核查硬件与物理安全"]
 ```
 
+这个入口是控制器更新失败。硬件 read/write 返回 ERROR 时，管理器走硬件错误处理与关联控制器停用分支；不能由此推断已经启动同一组备用控制器。
+
 ## Chain + Fallback：两类必须区分的停用原因
 
 当故障发生在一条串联控制器链（Controller Chain）中时，`ControllerManager` 停用其他控制器存在**两种截然不同的原因**：
 
 | 停用原因 | 触发机制 | 典型例子 |
 | :--- | :--- | :--- |
-| **A. 链式故障传播（Chain Fault Propagation）** | 属于同一条故障链（`loaded_controller.controllers_chain_group`）的关联控制器，被统一加入 `rt_buffer_.deactivate_controllers_list` | 上游 `TrajectoryController` 即使**并不直接持有** Fallback 所需的底层硬件 `CommandInterface`，也会因为下游链断裂/上游参考失效而被停用，防止下游继续消费过期参考值 |
-| **B. 资源冲突（Resource Conflict）** | 通过 `get_active_controllers_using_command_interfaces_of_controller(...)` 查出占用了 Fallback 所需命令接口的无关控制器 | 与故障链无关的 `HandMonitorController` 若占用了 Fallback 要接管的接口，会因资源冲突被强制停用并让出接口 |
+| **A. 链式故障传播（Chain Fault Propagation）** | 管理器将同一故障链的关联控制器加入停用列表 | 上游 `TrajectoryController` 即使**并不直接持有** Fallback 所需的底层硬件 `CommandInterface`，也会因为下游链断裂/上游参考失效而被停用，防止下游继续消费过期参考值 |
+| **B. 资源冲突（Resource Conflict）** | 管理器按备用控制器的接口需求查找当前占用者 | 与故障链无关的 `HandMonitorController` 若占用了 Fallback 要接管的接口，会因资源冲突被强制停用并让出接口 |
 
 > [!TIP]
 > 读切换日志时，不要看到某个控制器被停用就一律归结为“接口冲突”——先核对它是不是落在 `controllers_chain_group` 故障链里，再查它有没有持有 Fallback 需要的 `CommandInterface`。
 
 ## Fallback 激活失败的典型排障案例
 
-下面是一条构造的日志，用来说明检查顺序。设日志出现`HandSafeController on_activate ERROR: CAN-FD driver initialization failed`。
+下面是一条构造的日志，用来说明检查顺序。设备用控制器在激活回调中发现反馈无效，记录 `HandSafeController on_activate ERROR: invalid position feedback`。
 
 > [!WARNING]
 > **Fallback 激活失败 ≠ 系统已进入安全状态**。此时原控制器已停用、Fallback 又未接管成功，机械臂/灵巧手可能处于无主控制、残留旧命令或硬件异常的高危态，必须立刻按下面五层逐一核查。

@@ -13,9 +13,9 @@ readingTime: 3
 
 控制器在 `ControllerManager` 中按生命周期流转：
 
-1. **`configure()`**：声明所需接口，尚未占用硬件写权限。
-2. **`activate()`**：向 `ResourceManager` 申请 **Claim** 所需的 `CommandInterface`（独占）与 `StateInterface`（共享）；若任一 `CommandInterface` 已被其他活跃控制器占用，则激活失败。
-3. **`deactivate()`**：停止参与 `update()` 并 **Release** 已借用的 `CommandInterface`，把写权限归还给 `ResourceManager`。
+1. **配置**：控制器的 `command_interface_configuration()` 与 `state_interface_configuration()` 描述所需接口。配置完成时还没有取得命令接口的写权限。
+2. **激活**：管理器向 ResourceManager 申领接口，再将借用句柄交给控制器并触发激活。所需命令接口已被占用时，这一步可能失败。
+3. **停用**：管理器执行停用并释放接口。控制器在 on_deactivate 中所做的收尾，还要结合硬件下一次实际写出检查。
 
 ## 控制器切换：`STRICT` vs `BEST_EFFORT`
 
@@ -35,6 +35,8 @@ readingTime: 3
 1. **`prepare_command_mode_switch(start_interfaces, stop_interfaces)`**：**只做合法性预检**（检查驱动器是否支持目标模式组合），不真正改写硬件模式。若预检失败，整次切换在真正动手前即安全中止。
 2. **`perform_command_mode_switch(start_interfaces, stop_interfaces)`**：预检全部通过后，插件在控制循环内执行模式切换。以驱动的实际模式反馈确认是否切到目标模式（例如从 CiA 402 的 CSP 切换到 CSV）。
 
+驱动是否允许带载切换，要查模式约束与反馈。执行期报错时，先查旧控制器是否已经停用，再核对目标模式是否生效。
+
 ## Controller Chaining 与四概念辨析
 
 当上游控制器（如轨迹/阻抗控制器）的输出作为下游控制器（如关节 PID 控制器）的参考输入时，下游控制器需继承 `ChainableControllerInterface`：
@@ -46,7 +48,7 @@ readingTime: 3
 
 ```mermaid
 flowchart TB
-    E["on_export_reference_interfaces_list() 导出"] --> I["import_controller_reference_interfaces() 导入 RM"]
+    E["控制器导出参考接口（API 随版本变化）"] --> I["import_controller_reference_interfaces() 导入 RM"]
     I --> U["初始设为 Unavailable"]
     U --> A["管理器在激活流程中开放接口"]
     A --> C["管理器为上游申领接口"]
@@ -62,4 +64,4 @@ flowchart TB
 | **Claim** | 上游控制器的独占所有权 | 某个上游控制器是否已经成功独占并绑定了该 Reference Interface |
 
 > [!TIP]
-> 在 `ControllerManager::configure_controller()` 中，对上游控制器调用 `set_chained_mode(false)` 只是把上游控制器自身设成“从外部接收指令的普通输入模式”，**与下游 Reference Interface 的 `Available` 状态相互独立**。一个 `Chained Mode = false` 的上游控制器，完全可以正常 Claim 并写入下游 `Chained Mode = true` 控制器的 `Available` Reference Interface。
+> 看一条 A → B 的链。A 可从外部订阅，因此 A 自己的 chained mode 可以为 false；与此同时，A 可以申领 B 导出的参考接口，给 B 提供输入。判断谁控制谁，要先看当前查询的是哪一个实例。

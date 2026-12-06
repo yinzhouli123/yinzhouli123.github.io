@@ -29,7 +29,11 @@ flowchart TB
 - **每个控制器可有独立 `update_rate`**：例如主控制循环跑在 1 kHz，某个高层控制器配置为 200 Hz，则 `ControllerManager::update()` 在理想等间隔下约每 5 拍触发一次该控制器的 `update()`。
 - **跳过拍次的命令值**：当某控制器在当前拍未被触发 `update()` 时，它所借用的 `CommandInterface` 槽位里保留的是**上一次写入的命令值**，硬件插件下次真正执行 `write()` 时可能读到同一数值。若通信线程独立发送，再看发送序号和设备回报；单看接口内存无法确认上总线的时刻。
 
+在固定源码的正常稳态路径中，低频同步控制器拿到的实际 period 从它自己上次更新时刻算起，本例约 5 ms。首拍初始化与异步执行另看触发结果。同一拍中同步运行的广播器也占用管理器预算。
+
 ## 同步 Controller 与异步 Controller
+
+管理器对两类控制器都走 trigger_update。区别在于谁执行 update，以及触发返回时结果是否已经完成。
 
 | 类型 | 执行线程 | 特点与适用场景 |
 | :--- | :--- | :--- |
@@ -49,7 +53,7 @@ flowchart TB
 ## `ControllerManager::write()` 阶段的易错边界
 
 1. **Controller 停用 ≠ Hardware 停止 `write()`**：当某个 Controller 停用后，它不再执行正常 `update()`，但只要对应的 Hardware Component 仍处于 `Active` 状态，主循环的 `ControllerManager::write()` 依然会周期性调用硬件插件的 `write()`。
-2. **停用瞬间的输出取决于两件事**：命令接口里残留的最后一次缓冲值，以及硬件插件在无新命令时的发送策略（保持原值、清零、或发送停止帧）。
+2. **停用瞬间先查 on_deactivate()**：控制器可能写入保持值或 NaN。再看命令接口里残留的最后一次缓冲值，以及硬件插件在无新命令时的发送策略（保持原值、清零、或发送停止帧）。
 
 > [!WARNING]
 > 排查“控制器已经停用但机械臂还在微动或保持旧速度”时，不要只看 Controller 的 `update()` 是否停了，必须同时检查 `CommandInterface` 的残留值与硬件插件 `write()` 的下发逻辑。
