@@ -85,7 +85,7 @@ Controller:   UNCONFIGURED ⇄ INACTIVE ⇄ ACTIVE
 <tr><td>1. 初始化</td><td><code>on_init()</code></td><td>解析 Node-ID/bit rate/DCF</td><td>解析 master/位置/ESI/配置</td><td>配置合法，结构预分配</td></tr>
 <tr><td>2. 建通信</td><td><code>on_configure()</code></td><td>接口 UP；Boot-up；Pre-op；核对 0x1018；SDO 配置</td><td>Link UP；扫描/身份；INIT→PREOP；CoE 配置</td><td>身份、mapping、通信参数匹配，可安全读状态</td></tr>
 <tr><td>3. 周期通道</td><td>仍 INACTIVE</td><td>NMT Operational；RPDO/TPDO 允许</td><td>SAFEOP→OP；domain WKC 达期望</td><td>完整新鲜 Inputs/TPDO，时间与 skew 合格</td></tr>
-<tr><td>4. 安全准备</td><td>进入 <code>on_activate()</code></td><td colspan="2">初始化 command 为安全值；核对实际速度、故障、模式；独立安全条件满足</td><td>没有突跳目标或阻塞故障</td></tr>
+<tr><td>4. 安全准备</td><td>进入 <code>on_activate()</code></td><td>初始化安全命令，核对 PDO 反馈中的速度、故障和模式</td><td>初始化安全命令，核对过程映像中的速度、故障和模式</td><td>独立安全条件满足，没有突跳目标或阻塞故障</td></tr>
 <tr><td>5. 使能</td><td><code>on_activate()</code></td><td>RPDO/SDO 写 Controlword</td><td>Output/CoE 写 Controlword</td><td><code>06→07→0F</code>，每步新鲜 Statusword 确认，本例的六个必需轴均达到目标状态</td></tr>
 <tr><td>6. ACTIVE</td><td>SUCCESS → controllers 可运行</td><td>TPDO + heartbeat 正常</td><td>Inputs + WKC/ESM 正常</td><td>ACTIVE 承诺真实成立</td></tr>
 </tbody>
@@ -166,7 +166,7 @@ FINALIZED ≠ 零速 ≠ 抱闸 ≠ 电源隔离
 <tr><td>周期输出？</td><td>RPDO + tx sequence</td><td>Output/domain + tx sequence</td><td><code>write()</code> → comm</td></tr>
 <tr><td>对象访问？</td><td>SDO request/response</td><td>CoE SDO <code>upload/download</code></td><td>configure/诊断，非实时</td></tr>
 <tr><td>总线健康？</td><td>heartbeat、CAN errors、bus-off、PDO age</td><td>ESM、WKC、CRC/PHY、deadline/DC/age</td><td>comm fault / snapshot validity</td></tr>
-<tr><td>驱动状态？</td><td colspan="2">正确设备的新鲜 <code>0x6041</code> Statusword + fault/mode/actual</td><td>read/activate/deactivate</td></tr>
+<tr><td>驱动状态？</td><td>核对节点与 PDO 映射，查新鲜的 <code>0x6041</code>、故障、模式和实际值</td><td>核对从站与域偏移，查新鲜的 <code>0x6041</code>、故障、模式和实际值</td><td>read/activate/deactivate</td></tr>
 </tbody>
 </table>
 
