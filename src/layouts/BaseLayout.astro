@@ -11,7 +11,11 @@ const {
   description = '机器人工程手记：ROS 2、运动控制、现场总线与具身示范学习的系统化笔记与工程书架。',
 } = Astro.props;
 
-const pathname = Astro.url.pathname;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const withBase = (path: string) => `${base}${path.startsWith('/') ? path : `/${path}`}`;
+
+const rawPathname = Astro.url.pathname;
+const pathname = base && rawPathname.startsWith(base) ? rawPathname.slice(base.length) || '/' : rawPathname;
 const isActive = (prefix: string) =>
   prefix === '/' ? pathname === '/' : pathname.startsWith(prefix);
 ---
@@ -23,7 +27,7 @@ const isActive = (prefix: string) =>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#faf9f5" id="theme-color-meta" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <script is:inline>
       (function () {
         try {
@@ -54,16 +58,16 @@ const isActive = (prefix: string) =>
   <body>
     <header class="site-header">
       <div class="wrap">
-        <a class="brand" href="/">
+        <a class="brand" href={withBase('/')}>
           <span class="brand-mark" aria-hidden="true"></span>
           <span>Robotics Notes</span>
         </a>
         <nav class="site-nav" aria-label="主导航">
-          <a href="/" aria-current={isActive('/') ? 'page' : undefined}>首页</a>
-          <a href="/articles/" aria-current={isActive('/articles') ? 'page' : undefined}>专题手记</a>
-          <a href="/handbooks/" aria-current={isActive('/handbooks') ? 'page' : undefined}>工程书架</a>
-          <a href="/glossary/" aria-current={isActive('/glossary') ? 'page' : undefined}>术语表</a>
-          <a href="/about/" aria-current={isActive('/about') ? 'page' : undefined}>关于</a>
+          <a href={withBase('/')} aria-current={isActive('/') ? 'page' : undefined}>首页</a>
+          <a href={withBase('/articles/')} aria-current={isActive('/articles') ? 'page' : undefined}>专题手记</a>
+          <a href={withBase('/handbooks/')} aria-current={isActive('/handbooks') ? 'page' : undefined}>工程书架</a>
+          <a href={withBase('/glossary/')} aria-current={isActive('/glossary') ? 'page' : undefined}>术语表</a>
+          <a href={withBase('/about/')} aria-current={isActive('/about') ? 'page' : undefined}>关于</a>
         </nav>
         <button
           type="button"
@@ -91,10 +95,10 @@ const isActive = (prefix: string) =>
       <div class="wrap">
         <span>Robotics Notes · 机器人工程手记</span>
         <div class="footer-links">
-          <a href="/handbooks/">工程书架</a>
-          <a href="/articles/">专题手记</a>
-          <a href="/glossary/">术语表</a>
-          <a href="/about/">关于</a>
+          <a href={withBase('/handbooks/')}>工程书架</a>
+          <a href={withBase('/articles/')}>专题手记</a>
+          <a href={withBase('/glossary/')}>术语表</a>
+          <a href={withBase('/about/')}>关于</a>
         </div>
       </div>
     </footer>

@@ -2,6 +2,8 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { GLOSSARY_TERMS } from '../data/glossary';
 
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const withBase = (path: string) => `${base}${path.startsWith('/') ? path : `/${path}`}`;
 const categories = ['全部', ...Array.from(new Set(GLOSSARY_TERMS.map((t) => t.category)))];
 ---
 
@@ -58,7 +60,7 @@ const categories = ['全部', ...Array.from(new Set(GLOSSARY_TERMS.map((t) => t.
             )}
             {item.relatedHref && (
               <div class="glossary-foot">
-                <a href={item.relatedHref}>延伸阅读 · {item.relatedLabel} →</a>
+                <a href={withBase(item.relatedHref)}>延伸阅读 · {item.relatedLabel} →</a>
               </div>
             )}
           </article>

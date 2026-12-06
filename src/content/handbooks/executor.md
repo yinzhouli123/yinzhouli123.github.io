@@ -47,7 +47,7 @@ spineColor: "#2b7a6c"
 
 <p><strong>时序算例</strong>：单线程上 A 从 0 ms 执行至 20 ms；B 在 5 ms 就绪。假设 A 持续占用唯一执行线程，则 B 最早只能在 20 ms 开始，至少等待 15 ms。若有多个线程且 A、B 同属一个 MutuallyExclusive 组，组权限仍限制 B；若分属可并发的组，则需另查线程是否空闲。数字为教学设定。</p>
 
-![A 与 B 的就绪和调度时序](/figures/executor-timing.svg)
+![A 与 B 的就绪和调度时序](/robotics-notes/figures/executor-timing.svg)
 
 ## Service 等待链：如何证伪一个死锁假设
 

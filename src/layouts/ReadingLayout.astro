@@ -29,15 +29,17 @@ const {
   headings,
 } = Astro.props;
 
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const withBase = (path: string) => `${base}${path.startsWith('/') ? path : `/${path}`}`;
 const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 ---
 
 <BaseLayout title={`${title} · Robotics Notes`} description={summary}>
   <div class="wrap reading-shell">
     <nav class="breadcrumbs" aria-label="面包屑导航">
-      <a href="/">首页</a>
+      <a href={withBase('/')}>首页</a>
       <span class="sep">/</span>
-      <a href={sectionHref}>{sectionLabel}</a>
+      <a href={withBase(sectionHref)}>{sectionLabel}</a>
       <span class="sep">/</span>
       <span>{category}</span>
     </nav>

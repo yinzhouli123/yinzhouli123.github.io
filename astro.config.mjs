@@ -1,6 +1,8 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
+  site: 'https://yinzhouli123.github.io',
+  base: '/robotics-notes',
   output: 'static',
   markdown: {
     shikiConfig: {
