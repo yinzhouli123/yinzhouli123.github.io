@@ -777,6 +777,15 @@ svg {
   border-top: 0;
 }
 
+.about-prose {
+  max-width: var(--prose-w);
+  font-family: var(--serif);
+  font-size: 16.5px;
+  line-height: 1.9;
+  letter-spacing: 0.015em;
+  color: var(--ink-2);
+}
+
 .prose h2 {
   margin: 48px 0 16px;
   padding-top: 20px;
