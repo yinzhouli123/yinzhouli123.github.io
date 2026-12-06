@@ -213,14 +213,14 @@ Quick stop 请求/条件可进入 Quick stop active；路径以设备与选项�
 <table>
 <thead><tr><th>CiA 402 状态</th><th>驱动器含义</th><th>Statusword 识别</th></tr></thead>
 <tbody>
-<tr><td>Not ready to switch on</td><td>驱动仍在初始化</td><td><code>(sw &amp; 0x004F) == 0000</code></td></tr>
+<tr><td>Not ready to switch on</td><td>驱动仍在初始化</td><td><code>(sw &amp; 0x004F) == 0x0000</code></td></tr>
 <tr><td>Switch on disabled</td><td>功率级未使能；可开始标准使能序列</td><td><code>(sw &amp; 0x004F) == 0x0040</code></td></tr>
 <tr><td>Ready to switch on</td><td>准备合闸</td><td><code>(sw &amp; 0x006F) == 0x0021</code></td></tr>
 <tr><td>Switched on</td><td>已合闸但尚未允许运动操作</td><td><code>(sw &amp; 0x006F) == 0x0023</code></td></tr>
 <tr><td>Operation enabled</td><td>功率与运动操作已允许</td><td><code>(sw &amp; 0x006F) == 0x0027</code></td></tr>
-<tr><td>Quick stop active</td><td>按配置执行快速停止</td><td><code>(sw &amp; 0x006F) == 0007</code></td></tr>
-<tr><td>Fault reaction active</td><td>正在执行故障反应</td><td><code>(sw &amp; 0x004F) == 000F</code></td></tr>
-<tr><td>Fault</td><td>故障锁存，等待诊断/允许的 reset</td><td><code>(sw &amp; 0x004F) == 0008</code></td></tr>
+<tr><td>Quick stop active</td><td>按配置执行快速停止</td><td><code>(sw &amp; 0x006F) == 0x0007</code></td></tr>
+<tr><td>Fault reaction active</td><td>正在执行故障反应</td><td><code>(sw &amp; 0x004F) == 0x000F</code></td></tr>
+<tr><td>Fault</td><td>故障锁存，等待诊断/允许的 reset</td><td><code>(sw &amp; 0x004F) == 0x0008</code></td></tr>
 </tbody>
 </table>
 
@@ -237,38 +237,7 @@ Quick stop 请求/条件可进入 Quick stop active；路径以设备与选项�
 </tbody>
 </table>
 
-<p>用适用于该状态的掩码解析 Statusword；每次转换都应等待正确轴返回新鲜状态字。仅发送 Controlword 不足以确认状态已转换。</p>
-
-### 工程速查 · CiA 402 状态确认
-
-<p>0x6040 为 Controlword，0x6041 为 Statusword，均为 16 位。下面是常用握手序列，不是全设备统一的停机/复位策略。</p>
-
-<table>
-<thead>
-<tr>
-<th>步骤</th>
-<th>Controlword 示例</th>
-<th>反馈确认</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Shutdown</td>
-<td>0x0006</td>
-<td><code>(sw &amp; 0x006F) == 0x0021</code></td>
-</tr>
-<tr>
-<td>Switch On</td>
-<td>0x0007</td>
-<td><code>(sw &amp; 0x006F) == 0x0023</code></td>
-</tr>
-<tr>
-<td>Enable Operation</td>
-<td>0x000F</td>
-<td><code>(sw &amp; 0x006F) == 0x0027</code></td>
-</tr>
-</tbody>
-</table>
+<p>Controlword 和 Statusword 都是 16 位。以常见使能序列为例，依次请求 Shutdown（0x0006）、Switch On（0x0007）、Enable Operation（0x000F）。每次请求后，按上表检查是否依次进入 Ready to switch on、Switched on、Operation enabled。</p>
 
 <p>每步由状态反馈推进，设置超时并记录原始状态字；不要 sleep 后假设完成。Fault、Fault Reaction Active、Quick Stop 等状态按设备手册的完整掩码解析，不能仅用 bit3 把反应中状态当成可复位状态。</p>
 
