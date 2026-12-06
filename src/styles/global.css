@@ -514,7 +514,8 @@ svg {
 
 /* ---------- Reading View (Calm Warm-Paper Editorial) ---------- */
 .reading-shell {
-  padding: clamp(32px, 5vw, 56px) 0 88px;
+  padding-top: clamp(32px, 5vw, 56px);
+  padding-bottom: 88px;
 }
 
 .breadcrumbs {
