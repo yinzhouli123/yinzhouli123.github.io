@@ -43,7 +43,6 @@ const categories = ['全部', ...Array.from(new Set(handbooks.map((b) => b.data.
           <a
             class="book-card"
             href={withBase(`/handbooks/${book.id}/`)}
-            style={`--spine: ${book.data.spineColor}`}
             data-category={book.data.category}
             data-search={`${book.data.title} ${book.data.shortTitle ?? ''} ${book.data.category} ${book.data.summary}`.toLowerCase()}
           >

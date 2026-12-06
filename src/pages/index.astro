@@ -41,7 +41,6 @@ const handbooks = allHandbooks.slice(0, 6);
           <a
             class="book-card"
             href={withBase(`/handbooks/${book.id}/`)}
-            style={`--spine: ${book.data.spineColor}`}
           >
             <span class="book-tag">{book.data.category}</span>
             <h3 class="book-title">{book.data.shortTitle ?? book.data.title}</h3>
