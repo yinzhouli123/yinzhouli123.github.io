@@ -67,6 +67,8 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     category: '实时与控制',
     definition: '相邻两轮控制循环实际启动时刻的间隔（sₖ − sₖ₋₁），用于反映控制节拍的真实稳定性与调度抖动。',
     contrast: '不同于单轮执行耗时（eₖ − sₖ）：仅在函数入口和出口打点只能量到执行耗时，抓不到启动延迟。',
+    relatedHref: '/articles/ros2-control-architecture/#两拍时间线',
+    relatedLabel: '用两拍时间线区分控制周期与执行耗时',
   },
   {
     id: 'observation-age',
@@ -75,6 +77,8 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     category: '实时与控制',
     definition: '控制循环真正消费某份传感器反馈的时刻，减去该帧在物理世界被采集的采样时刻。',
     contrast: '如果传输链路只记录主机接收时戳而丢失采集时戳，就会低估真实延迟，导致反馈看似“新鲜”实则过期。',
+    relatedHref: '/handbooks/ros2-control-jazzy-cheatsheet/#状态快照契约',
+    relatedLabel: '按状态快照契约核对采样时戳与反馈年龄',
   },
   {
     id: 'action-chunk',
