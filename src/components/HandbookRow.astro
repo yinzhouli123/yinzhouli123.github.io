@@ -1,4 +1,5 @@
 ---
+import { normalizeSearch } from '../data/search';
 import type { CollectionEntry } from 'astro:content';
 
 interface Props {
@@ -8,8 +9,8 @@ interface Props {
 }
 const { book, tasks, keywords = '' } = Astro.props;
 const { title, shortTitle, category, summary, lookup } = book.data;
-const search = [title, shortTitle, category, summary, keywords, lookup.task,
-  ...lookup.checks.flatMap(({ key, reading }) => [key, reading])].join(' ').toLowerCase();
+const search = normalizeSearch([title, shortTitle, category, summary, keywords, lookup.task,
+  ...lookup.checks.flatMap(({ key, reading }) => [key, reading])].join(' '));
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <li data-entry={tasks ? book.id : undefined} data-tasks={tasks} data-search={tasks ? search : undefined}>

@@ -1,4 +1,5 @@
 ---
+import { normalizeSearch } from '../data/search';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { GLOSSARY_TERMS } from '../data/glossary';
 
@@ -7,7 +8,7 @@ const withBase = (path: string) => `${base}${path.startsWith('/') ? path : `/${p
 const categories = ['全部', ...Array.from(new Set(GLOSSARY_TERMS.map((t) => t.category)))];
 ---
 
-<BaseLayout title="术语表 · Robotics Notes" description="机器人工程核心术语速查：ROS2 执行模型、实时控制与具身示范学习。">
+<BaseLayout title="术语表 · Robotics Notes" description="机器人工程核心术语速查：ROS 2 执行模型、实时控制与具身示范学习。">
   <section class="section">
     <div class="wrap">
       <div class="doc-header">
@@ -43,7 +44,7 @@ const categories = ['全部', ...Array.from(new Set(GLOSSARY_TERMS.map((t) => t.
             class="glossary-card"
             id={item.id}
             data-category={item.category}
-            data-search={`${item.term} ${item.zh} ${item.category} ${item.definition} ${item.contrast ?? ''}`.toLowerCase()}
+            data-search={normalizeSearch(`${item.term} ${item.zh} ${item.category} ${item.definition} ${item.contrast ?? ''}`)}
           >
             <div class="glossary-card-head">
               <div>
@@ -72,6 +73,7 @@ const categories = ['全部', ...Array.from(new Set(GLOSSARY_TERMS.map((t) => t.
   </section>
 
   <script>
+    import { normalizeSearch } from '../data/search';
     const searchInput = document.getElementById('glossary-search') as HTMLInputElement | null;
     const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#glossary-filters button'));
     const cards = Array.from(document.querySelectorAll<HTMLElement>('.glossary-card'));
@@ -80,7 +82,7 @@ const categories = ['全部', ...Array.from(new Set(GLOSSARY_TERMS.map((t) => t.
     let activeCat = '全部';
 
     const applyFilter = () => {
-      const q = (searchInput?.value || '').trim().toLowerCase();
+      const q = normalizeSearch((searchInput?.value || '').trim());
       let shown = 0;
       cards.forEach((card) => {
         const catMatch = activeCat === '全部' || card.dataset.category === activeCat;

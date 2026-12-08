@@ -370,4 +370,4 @@ monitor = Node(
 
 ## 参考资料
 
-<ol><li><a href="https://github.com/ros2/ros2_documentation/blob/jazzy/source/Tutorials/Intermediate/Launch/Launch-Main.rst">ROS2 Jazzy · Launch tutorials</a>　参数、命名空间、事件处理与多节点启动</li></ol>
+<ol><li><a href="https://github.com/ros2/ros2_documentation/blob/jazzy/source/Tutorials/Intermediate/Launch/Launch-Main.rst">ROS 2 Jazzy · Launch tutorials</a>　参数、命名空间、事件处理与多节点启动</li></ol>

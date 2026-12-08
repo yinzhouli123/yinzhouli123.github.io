@@ -21,7 +21,7 @@ readingTime: 30
 
 ```mermaid
 flowchart TB
-    Node["ros2_control_node.cpp"] --> Exec["ROS2 Executor 线程（管理路径）"]
+    Node["ros2_control_node.cpp"] --> Exec["ROS 2 Executor 线程（管理路径）"]
     Node --> RT["Control Thread（实时控制路径）"]
     Exec --> M1["Services / Parameters / 控制器加载与切换 / Diagnostics"]
     RT --> L1["read() → update() → write() 固定周期循环"]
@@ -32,7 +32,7 @@ flowchart TB
 
 ### `ControllerManager` 核心子系统
 
-`controller_manager/src/ros2_control_node.cpp` 初始化 ROS2 上下文并构造 `ControllerManager` 后，内部协调 5 个核心模块：
+`controller_manager/src/ros2_control_node.cpp` 初始化 ROS 2 上下文并构造 `ControllerManager` 后，内部协调 5 个核心模块：
 
 1. **ResourceManager**：加载并管理所有 `HardwareComponent` 插件，持有全量 `StateInterface` 与 `CommandInterface`。
 2. **Controller Loader**：通过 `pluginlib` 动态加载控制器插件。
@@ -499,7 +499,7 @@ flowchart TB
 
 当上游控制器（如轨迹/阻抗控制器）的输出作为下游控制器（如关节 PID 控制器）的参考输入时，下游控制器需继承 `ChainableControllerInterface`：
 
-- **`update_reference_from_subscribers()`**：非链式模式（外部直接发 ROS2 Topic）时，从订阅器更新参考值。
+- **`update_reference_from_subscribers()`**：非链式模式（外部直接发 ROS 2 Topic）时，从订阅器更新参考值。
 - **`update_and_write_commands()`**：统一读取当前参考值并计算输出，写入下游 `CommandInterface`。
 
 #### Reference Interface 的生命周期流转

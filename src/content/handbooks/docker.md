@@ -1,6 +1,6 @@
 ---
 title: "Docker 与 Docker Compose"
-summary: "在 Ubuntu 24.04 的 ROS2 开发环境中，从 Dockerfile 构建输入查到 Compose 服务的挂载、更新、运行日志和故障现场。"
+summary: "在 Ubuntu 24.04 的 ROS 2 开发环境中，从 Dockerfile 构建输入查到 Compose 服务的挂载、更新、运行日志和故障现场。"
 category: "构建与部署"
 date: "2026-12-04"
 order: 13
@@ -333,7 +333,7 @@ __pycache__
 *.pyc
 ```
 
-<p>对于 ROS2 workspace 尤其重要：</p>
+<p>对于 ROS 2 workspace 尤其重要：</p>
 
 <ul>
 <li>不需要将旧 build/install/log 复制进镜像。</li>
@@ -1056,7 +1056,7 @@ network_mode: host
 <li>端口冲突需要注意。</li>
 </ul>
 
-<p>对于 ROS2 DDS 通信，有时 host 模式更容易完成多机发现，但并不能保证解决所有网络问题。</p>
+<p>对于 ROS 2 DDS 通信，有时 host 模式更容易完成多机发现，但并不能保证解决所有网络问题。</p>
 
 <p>Docker Desktop 的 host 网络支持与 Linux 原生 Docker 有差异，应检查对应版本的官方文档。</p>
 
@@ -1089,11 +1089,15 @@ groups
 
 <span id="section-36"></span>
 
-## 7. ROS2 + Docker 实战注意事项
+<span id="7-ros2--docker-实战注意事项"></span>
+
+## 7. ROS 2 + Docker 实战注意事项
 
 <span id="section-37"></span>
 
-### 7.1 一个 ROS2 Compose 示例
+<span id="71-一个-ros2-compose-示例"></span>
+
+### 7.1 一个 ROS 2 Compose 示例
 
 ```yaml
 services:
@@ -1121,7 +1125,9 @@ services:
 
 <span id="section-38"></span>
 
-### 7.2 ROS2 通信排查
+<span id="72-ros2-通信排查"></span>
+
+### 7.2 ROS 2 通信排查
 
 <p>首先检查：</p>
 
@@ -1154,7 +1160,9 @@ echo $CYCLONEDDS_URI
 
 <span id="section-39"></span>
 
-### 7.3 ROS2 常用排查命令
+<span id="73-ros2-常用排查命令"></span>
+
+### 7.3 ROS 2 常用排查命令
 
 ```bash
 ros2 node list
@@ -1347,7 +1355,7 @@ Image
 <td>ports、网络模式、防火墙</td>
 </tr>
 <tr>
-<td>ROS2 节点发现失败</td>
+<td>ROS 2 节点发现失败</td>
 <td>ROS_DOMAIN_ID、DDS、网络</td>
 </tr>
 <tr>

@@ -82,7 +82,7 @@ docker compose logs --tail=100 robot</pre>
 <pre>docker inspect robot_container \
   --format '{{json .Mounts}}'</pre>
 <p>核对 Type、Source、Destination、RW。bind 的源路径位于 daemon 主机。用相同镜像分别在有、无挂载时读取目标目录，可区分镜像缺文件和挂载遮挡。</p>
-</section><section><h2>ROS2 节点不可见，或仍运行旧代码</h2>
+</section><section><h2>ROS 2 节点不可见，或仍运行旧代码</h2>
 <pre>docker compose exec robot ros2 node list</pre>
 <p>核对两端 ROS_DOMAIN_ID、RMW、网络模式与 DDS 发现配置。能列出节点后，再查话题两端。以下编译命令在容器内已加载 ROS 环境的工作区根目录执行。</p>
 <pre>colcon build --packages-select my_pkg

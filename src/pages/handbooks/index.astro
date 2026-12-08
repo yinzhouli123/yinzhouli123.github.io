@@ -1,4 +1,5 @@
 ---
+import { normalizeSearch } from '../../data/search';
 import { getCollection, render } from 'astro:content';
 import HandbookRow from "../../components/HandbookRow.astro";
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -8,22 +9,22 @@ const articles = (await getCollection('articles')).sort((a, b) => a.data.order -
 const base = import.meta.env.BASE_URL;
 const searchIndex = await Promise.all([...handbooks, ...articles].map(async (entry) => {
   const { headings } = await render(entry);
-  const sections = headings.map(({ text, slug }) => ({ text: text.toLowerCase(), slug }));
+  const sections = headings.map(({ text, slug }) => ({ text: normalizeSearch(text), slug }));
   const sectionByHeading = new Map(headings.map((heading, i) => [heading.text, sections[i]]));
   const lookup = entry.data.lookup;
   if (lookup) {
     const section = sectionByHeading.get(lookup.section);
-    if (section) section.text += ' ' + lookup.task.toLowerCase();
+    if (section) section.text += ' ' + normalizeSearch(lookup.task);
   }
   for (const group of entry.data.search?.sections ?? []) {
     const section = sectionByHeading.get(group.heading);
     if (!section) throw new Error(`检索章节不存在：${entry.id} · ${group.heading}`);
-    section.text += ' ' + group.aliases.join(' ').toLowerCase();
+    section.text += ' ' + normalizeSearch(group.aliases.join(' '));
   }
-  const referenceTerms = (entry.data.search?.referenceTerms ?? []).map(term => term.toLowerCase());
+  const referenceTerms = (entry.data.search?.referenceTerms ?? []).map(normalizeSearch);
   const prose = (entry.body ?? '').replace(/^```[^\n]*[\s\S]*?^```/gm, '');
   const questions = prose.match(/[^。！？\n]*[？]/g) ?? [];
-  return { id: entry.id, sections, referenceTerms, questions: questions.join(' ').toLowerCase() };
+  return { id: entry.id, sections, referenceTerms, questions: normalizeSearch(questions.join(' ')) };
 }));
 const tasks = [
   { label: '追超时和周期抖动', books: ['ros2-control-jazzy-cheatsheet', 'integrated-control-stack-cheatsheet'] },
@@ -75,7 +76,7 @@ const tasks = [
         <h2>专题手记</h2>
         <ul class="catalog-list">
           {articles.map((entry) => (
-            <li class="catalog-item" data-entry={entry.id} data-search={[entry.data.title, entry.data.summary, entry.data.category, entry.data.search?.keywords].join(' ').toLowerCase()}>
+            <li class="catalog-item" data-entry={entry.id} data-search={normalizeSearch([entry.data.title, entry.data.summary, entry.data.category, entry.data.search?.keywords].join(' '))}>
               <a href={base + 'articles/' + entry.id + '/'}>
                 <span class="catalog-cat">{entry.data.category}</span>
                 <div class="catalog-main"><h3>{entry.data.title}</h3><p>{entry.data.summary}</p></div>
@@ -90,6 +91,7 @@ const tasks = [
   </section>
 
   <script>
+    import { normalizeSearch } from '../../data/search';
     const searchInput = document.getElementById('handbook-search') as HTMLInputElement | null;
     const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#handbook-filters button'));
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-entry]'));
@@ -102,7 +104,7 @@ const tasks = [
     let activeTask = '全部';
 
     const applyFilter = () => {
-      const q = (searchInput?.value || '').trim().toLowerCase();
+      const q = normalizeSearch((searchInput?.value || '').trim());
       const terms = q.split(/\s+/).filter(Boolean);
       const references = index.filter(entry => entry.referenceTerms.includes(q));
       let shown = 0;

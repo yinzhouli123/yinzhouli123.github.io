@@ -1,7 +1,7 @@
 ---
 title: "C++ 执行模型与 ROS 2 Executor"
 summary: "从一条消息就绪到回调返回，沿线程、回调组和共享状态判断：等待发生在哪里，哪一条日志能把它区分出来？"
-category: "ROS2 执行"
+category: "ROS 2 执行"
 date: "2026-12-07"
 order: 1
 readingTime: 10
@@ -119,7 +119,7 @@ if (ready.load(std::memory_order_acquire)) {
   - `Reentrant`：允许同组回调并发或重入执行，共享数据必须自行加锁或使用无锁快照。
 
 > [!TIP]
-> **Callback Group 只管由 ROS2 Executor 调度的回调，不管你自己起的 `std::thread`**（例如 `ros2_control` 的控制线程或独立硬件采集线程）。如果日志显示两个 `std::thread` 在争同一把 `state_mutex`，把它们“分到不同 Callback Group”是无效方案，真正需要改的是缩小临界区或换成无锁交接。
+> **Callback Group 只管由 ROS 2 Executor 调度的回调，不管你自己起的 `std::thread`**（例如 `ros2_control` 的控制线程或独立硬件采集线程）。如果日志显示两个 `std::thread` 在争同一把 `state_mutex`，把它们“分到不同 Callback Group”是无效方案，真正需要改的是缩小临界区或换成无锁交接。
 
 ## 三个线程，为什么仍可能串行？
 

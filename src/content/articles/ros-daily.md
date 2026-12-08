@@ -204,7 +204,7 @@ export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp  # 对此 shell 后续启动的进�
 
 同一进程可使用 rclcpp intra-process；跨进程则要看 RMW 选择了 UDP 还是共享内存。iceoryx 是共享内存项目。要判断是否零拷贝，核对 RMW/DDS 版本、类型支持以及共享内存和 loaned-message 的实际路径，单看消息布局或 RMW 名称不足以确定。
 
-<p>依据：ROS2 intra-process 设计 [4]。</p>
+<p>依据：ROS 2 intra-process 设计 [4]。</p>
 
 <section class="takeaway" aria-labelledby="takeaways" id="takeaway">
 
@@ -218,4 +218,4 @@ export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp  # 对此 shell 后续启动的进�
 
 ## 参考资料
 
-<ol><li><a href="https://github.com/ros2/ros2_documentation/blob/jazzy/source/Concepts/Intermediate/About-Quality-of-Service-Settings.rst">ROS2 Jazzy · Quality of Service settings</a>　history、depth 及端点兼容性</li><li><a href="https://github.com/ros2/rclcpp/blob/5259d17ed00d707010d05bfaf2f3ca30fb178267/rclcpp/include/rclcpp/time.hpp">Jazzy Time 固定源码</a></li><li><a href="https://github.com/ros2/rclcpp/blob/5259d17ed00d707010d05bfaf2f3ca30fb178267/rclcpp/include/rclcpp/clock.hpp">Clock 声明</a></li><li><a href="https://design.ros2.org/articles/intraprocess_communications.html">ROS2 intra-process 设计</a></li></ol>
+<ol><li><a href="https://github.com/ros2/ros2_documentation/blob/jazzy/source/Concepts/Intermediate/About-Quality-of-Service-Settings.rst">ROS 2 Jazzy · Quality of Service settings</a>　history、depth 及端点兼容性</li><li><a href="https://github.com/ros2/rclcpp/blob/5259d17ed00d707010d05bfaf2f3ca30fb178267/rclcpp/include/rclcpp/time.hpp">Jazzy Time 固定源码</a></li><li><a href="https://github.com/ros2/rclcpp/blob/5259d17ed00d707010d05bfaf2f3ca30fb178267/rclcpp/include/rclcpp/clock.hpp">Clock 声明</a></li><li><a href="https://design.ros2.org/articles/intraprocess_communications.html">ROS 2 intra-process 设计</a></li></ol>

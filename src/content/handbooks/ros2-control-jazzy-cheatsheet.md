@@ -1,5 +1,5 @@
 ---
-title: "ROS2 Jazzy ros2_control 高密度速查"
+title: "ROS 2 Jazzy ros2_control 高密度速查"
 summary: "在 Jazzy 的 SystemInterface 中查硬件生命周期、控制器认领的接口，以及一拍 read、update、write 中的反馈年龄与命令超时。"
 category: "控制与实时"
 date: "2026-12-04"

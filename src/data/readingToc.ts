@@ -9,7 +9,7 @@ export const chapterDetails: Record<string, readonly string[]> = {
     '31-compose-的作用',
     '33-一个完整示例',
     '51-核心区别',
-    '71-一个-ros2-compose-示例',
+    '71-一个-ros-2-compose-示例',
     'step-1查看容器状态',
     'step-2查看日志',
     'step-3检查最终配置',
