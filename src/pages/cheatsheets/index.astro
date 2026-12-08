@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+const sheets = (await getCollection('handbooks')).filter(entry => entry.data.printSheet).sort((a, b) => a.data.order - b.data.order);
+const base = import.meta.env.BASE_URL;
+---
+<BaseLayout title="可打印速查表 · 工程书架">
+  <section class="section"><div class="wrap">
+    <header class="doc-header">
+      <a href={base + 'handbooks/'}>工程书架</a>
+      <h1>可打印速查表</h1>
+    </header>
+    <article id="docker">
+      <p class="eyebrow">A4 横向双栏 · 2 页</p>
+      <h2>Docker 与 Compose</h2>
+      <p>从构建输入查到运行容器。逐页核对 Dockerfile 指令、Compose 配置、更新命令与现场故障。</p>
+      <div class="sheet-links">
+        <a href={base + 'cheatsheets/docker-compose-landscape.pdf'}>查看 PDF</a>
+        <a href={base + 'cheatsheets/docker-compose-landscape.pdf'} download>下载 PDF</a>
+        <a href={base + 'handbooks/docker/'}>阅读完整手册</a>
+      </div>
+    </article>
+    {sheets.map(({ id, data }) => <article id={id}>
+      <p class="eyebrow">{data.printSheet?.format}</p>
+      <h2>{data.shortTitle}</h2>
+      <p>{data.printSheet?.task}</p>
+      <div class="sheet-links">
+        <a href={base + 'cheatsheets/' + id + '.pdf'}>查看 PDF</a>
+        <a href={base + 'cheatsheets/' + id + '.pdf'} download>下载 PDF</a>
+        <a href={base + 'handbooks/' + id + '/'}>阅读完整手册</a>
+      </div>
+    </article>)}
+  </div></section>
+</BaseLayout>
+<style>
+  article { max-width: 680px; padding-block: 1.5rem; }
+  article h2 { font-family: var(--serif); text-wrap: balance; }
+  .sheet-links { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: 1rem; }
+  a { color: var(--sage); text-underline-offset: .2em; }
+</style>

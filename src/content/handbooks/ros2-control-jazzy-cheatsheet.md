@@ -1,20 +1,18 @@
 ---
 title: "ROS2 Jazzy ros2_control 高密度速查"
-summary: "硬件接口已激活，读到的还是旧值？在 Jazzy 中核对接口归属、快照序号和时间戳，分清采样时刻、接收时刻与命令提交。"
+summary: "在 Jazzy 的 SystemInterface 中查硬件生命周期、控制器认领的接口，以及一拍 read、update、write 中的反馈年龄与命令超时。"
 category: "控制与实时"
 date: "2026-12-04"
 order: 6
 readingTime: 16
+search: {"keywords": "硬件插件 State Interface Command Interface URDF watchdog"}
+printSheet: {"task": "状态与接口占用、反馈年龄及超时归属", "format": "A4 横向双栏 · 2 页"}
 shortTitle: "ros2_control 硬件接口"
 spineColor: "#c15f3c"
 lookup: {"task": "反馈读起来很新，采样也足够新吗？", "section": "状态快照契约", "checks": [{"key": "received_at", "reading": "同一主机时钟上，100 ms 收到、102 ms 读取，只能得到接收后经过 2 ms。"}, {"key": "sequence/batch", "reading": "核对各轴是否同批。要限制最老样本的年龄，还需要与读取时刻可比较的采样时戳。"}]}
 ---
 
-<p class="muted">高密度速查 · ROS2 Jazzy · ros2_control 真机 SystemInterface</p>
-
-## ros2_control：生命周期、周期链与实时边界
-
-配置或激活完成后，沿一拍追踪：读入哪份反馈，控制器按多长的 period 更新，最后交出了哪条命令。
+<span id="section-1"></span><span id="architecture"></span><span id="ros2_control生命周期周期链与实时边界"></span>
 
 ## 所有权与数据流
 
@@ -61,8 +59,6 @@ lookup: {"task": "反馈读起来很新，采样也足够新吗？", "section": 
 <li>驱动器通常通过电流控制实现力矩输出，不一定直接闭环控制真实关节输出力矩。</li>
 <li>旋转关节 <code>effort</code> 通常表示 N·m，不能把电流值直接当力矩。</li>
 </ul>
-
-<hr/>
 
 ## Hardware lifecycle：SUCCESS 是可验证承诺
 
@@ -335,7 +331,7 @@ controller command interfaces
 <tr><td>列 controller</td><td><code>ros2 control list_controllers</code></td></tr>
 <tr><td>列硬件组件</td><td><code>ros2 control list_hardware_components -v</code></td></tr>
 <tr><td>列 hardware interfaces</td><td><code>ros2 control list_hardware_interfaces</code></td></tr>
-<tr><td>切换 controller</td><td><code>ros2 control switch_controllers --activate ... --deactivate ...</code></td></tr>
+<tr><td>查当前版本的切换选项</td><td><code>ros2 control switch_controllers --help</code></td></tr>
 <tr><td>查看参数</td><td><code>ros2 param get /controller_manager update_rate</code></td></tr>
 <tr><td>节点/话题/服务</td><td><code>ros2 node info /controller_manager</code><br/><code>ros2 topic hz ...</code></td></tr>
 </tbody>
@@ -357,24 +353,31 @@ controller command interfaces
 
 </details>
 
-<p>主读：ros2_control Jazzy Getting Started [10] · Controller Manager [11] · Hardware Components [12]。</p>
-
 ### 工程速查 · 状态与接口占用
 
 <p>生命周期、插件与 CLI 按 Jazzy 文档核查；切换服务定义见提交 <code>b558c3ab</code>，主循环追踪见 <code>34554753d</code>。记录部署的包版本，再用本机 <code>--help</code> 对照命令参数。</p>
 
 ```bash
-ros2 control list_controllers          # 控制器当前状态
+ros2 control list_controllers -v       # 查目标控制器的状态与申领接口，再与硬件侧逐项对应
 ros2 control list_hardware_components  # 硬件组件当前状态
 ros2 control list_hardware_interfaces  # 命令接口是否可用、是否被申领
 ```
 
-以下是独立的状态变更示例。先以实际组件名或控制器名设置对应变量，再按现场条件选择一项。
+以下操作分别用于不同状态转换。先按现场条件选定目标，并设置对应的 Bash 变量 controller 或 hardware。每次请求后重新执行上面的只读查询。
 
 ```bash
 ros2 run controller_manager spawner "$controller" --inactive  # 加载并配置，停在 inactive
+```
+
+```bash
 ros2 control set_controller_state "$controller" active       # 请求激活控制器
+```
+
+```bash
 ros2 control set_controller_state "$controller" inactive     # 请求停用控制器
+```
+
+```bash
 ros2 control set_hardware_component_state "$hardware" active  # 请求激活硬件组件
 ```
 

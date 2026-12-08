@@ -19,6 +19,7 @@
   --rule-2: #d8d3c6;
 
   --accent: #c15f3c;
+  --eyebrow-ink: #aa4d2e;
   --accent-soft: #f9ebe4;
   --sage: #2b7a6c;
   --sage-soft: #e8f4f1;
@@ -66,6 +67,7 @@
   --rule-2: #575046;
 
   --accent: #e58d6b;
+  --eyebrow-ink: var(--accent);
   --accent-soft: #443229;
   --sage: #74c2b1;
   --sage-soft: #283f3a;
@@ -268,7 +270,7 @@ svg {
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--eyebrow-ink);
 }
 
 .eyebrow::before {
@@ -1594,18 +1596,24 @@ svg {
   color: var(--ink-2);
 }
 
-.quick-reference h2 {
-  margin: 0;
-  font: 700 1.26rem/1.5 var(--serif);
-  text-wrap: balance;
-}
-
-.quick-reference dl { margin: 12px 0; }
-.quick-reference dt { margin-top: 12px; }
-.quick-reference code, .lookup-key {
+.lookup-key {
   font: 600 .9rem/1.5 var(--mono);
   color: var(--sage);
   overflow-wrap: anywhere;
 }
-.quick-reference dd { margin: 3px 0 0; line-height: 1.65; }
 .quick-reference a { color: var(--sage); font-size: .9rem; }
+
+.prose img[src$="/executor-timing.svg"] {
+  width: min(100%, 420px);
+}
+
+@media (max-width: 640px) {
+  [data-theme="dark"] .prose img[src$="/executor-timing.svg"] {
+    padding: 4px;
+  }
+
+  .lightbox-canvas img[src$="/executor-timing.svg"] {
+    width: 100%;
+    padding: 4px;
+  }
+}

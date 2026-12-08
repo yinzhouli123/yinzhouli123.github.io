@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker 与 Compose · 双栏速查表</title>
+<style>
+@page{size:297mm 210mm;margin:9mm 11mm}*{box-sizing:border-box}
+:root{--ink:#252924;--paper:#faf9f5;--green:#256859;--line:#ccd5ce;--shade:#edf3ee;--warn:#834023;--warnbg:#f9eee5}
+body{margin:0;color:var(--ink);font:10pt/1.43 "PingFang SC",sans-serif}
+article+article{break-before:page}header{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1.3pt solid var(--green);padding-bottom:4pt;margin-bottom:9pt}
+h1,h2{font-family:"Songti SC",serif;margin:0}h1{font-size:20pt}header span{color:var(--green);font-size:9pt}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8mm}
+section+section{border-left:.6pt solid var(--line);padding-left:5mm}
+h2{font-size:14pt;color:var(--green);margin:9pt 0 4pt}section h2:first-child{margin-top:0}
+p{margin:3pt 0 6pt}code,pre{font:10pt/1.35 Menlo,monospace;font-variant-ligatures:none}
+pre{margin:4pt 0 5pt;padding:5pt 7pt;background:var(--shade);border-left:2pt solid var(--green);white-space:pre-wrap}
+dl{margin:0}dt{margin-top:5pt;font-weight:600}dd{margin:0}
+table{border-collapse:collapse;width:100%}td{vertical-align:top;padding:3pt 3pt;border-bottom:.5pt solid var(--line)}td:first-child{white-space:nowrap;padding-left:0;color:var(--green)}
+.warn{border-left:2pt solid var(--warn);background:var(--warnbg);color:var(--warn);padding:5pt 7pt}a{color:var(--green)}
+@media screen{body{padding:1.2rem;max-width:1200px;margin:auto;background:var(--paper)}nav{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:18pt}article{margin-bottom:22pt}}
+@media screen and (max-width:800px){.cols{display:block}section+section{border:0;padding:0;margin-top:14pt}header{align-items:flex-start;gap:8pt}header span{flex:none}body{padding:.9rem;font-size:1rem}h1{font-size:1.35rem}td:first-child{white-space:normal}code,pre{overflow-wrap:normal}td code{font-size:.9rem}}
+@media screen{html[data-theme=dark]{--ink:#f0ebe1;--paper:#26231f;--green:#84c8b9;--line:#635f56;--shade:#333932;--warn:#f2b899;--warnbg:#45342a}}
+@media print{nav{display:none}}
+</style></head><body>
+<script>document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')</script>
+<nav><a href="./">可打印速查表目录</a><a href="docker-compose-landscape.pdf" download>下载横向双栏 PDF</a></nav>
+<article><header><h1>Docker 与 Compose　构建与启动</h1><span>A4 横向　1 / 2</span></header>
+<div class="cols"><section><h2>从构建输入读到启动程序</h2>
+<table><tbody>
+<tr><td><code>FROM ubuntu:24.04</code></td><td>选择基础镜像与发行版。</td></tr>
+<tr><td><code>WORKDIR /workspace</code></td><td>后续相对路径以此为起点。</td></tr>
+<tr><td><code>COPY . .</code></td><td>复制构建上下文。用 .dockerignore 排除旧产物、Git 历史和 rosbag。</td></tr>
+<tr><td><code>RUN</code></td><td>构建时执行。更新软件索引与安装依赖放在同一层。</td></tr>
+<tr><td><code>ARG / ENV</code></td><td>ARG 接收构建参数。ENV 写入镜像默认环境，运行时可覆盖。</td></tr>
+<tr><td><code>ENTRYPOINT / CMD</code></td><td>exec 形式的入口程序接收 CMD 默认参数。镜像名后给出的参数替换 CMD。</td></tr>
+</tbody></table>
+<p>先复制依赖清单并安装依赖，最后复制源码。只改 main.py 时，依赖安装层仍可复用。</p>
+<h2>构建镜像，启动独立容器</h2>
+<pre>docker build -t robot:v1 .
+docker image inspect --format '{{.Id}}' robot:v1
+docker run -dit --name robot robot:v1 bash</pre>
+<p>在 Dockerfile 所在目录执行。示例要求容器名空闲、镜像内有 bash，且未设置其他入口程序。</p>
+<h2>确认 daemon、进程与镜像 ID</h2>
+<pre>docker version
+docker ps -a
+docker top robot
+docker logs --tail 100 robot
+docker inspect --format '{{.Image}}' robot</pre>
+<p>version 应有 Client 和 Server。ps -a 可见已退出容器；对照 STATUS、进程及最近日志。将容器的 .Image 与目标镜像 .Id 比对。</p>
+</section><section><h2>从 compose.yml 查运行边界</h2>
+<table><tbody>
+<tr><td><code>build: .</code></td><td>使用当前上下文及其中的 Dockerfile。</td></tr>
+<tr><td><code>image: robot-dev:v1</code></td><td>选择镜像，也可为本地构建结果命名。</td></tr>
+<tr><td><code>command: sleep infinity</code></td><td>覆盖 CMD；容器常驻时仍需确认业务进程。</td></tr>
+<tr><td><code>environment / env_file</code></td><td>传入容器环境。.env 供 Compose 插值，变量需显式传给服务。</td></tr>
+<tr><td><code>./src:/robot_ws/src</code></td><td>volumes 条目左侧为宿主机源，右侧为容器目标。加 :ro 限制容器写入。</td></tr>
+<tr><td><code>"8080:80"</code></td><td>ports 发布宿主机 8080 到容器 80。EXPOSE 只声明预期端口。</td></tr>
+<tr><td><code>network_mode: host</code></td><td>Linux 上共享宿主机网络，此时省略 ports。</td></tr>
+<tr><td><code>depends_on</code></td><td>简写控制启动顺序。依赖需就绪时，为它定义 healthcheck 并使用 service_healthy 条件。</td></tr>
+<tr><td><code>restart: unless-stopped</code></td><td>进程退出后按策略重启；手动停止后保持停止。</td></tr>
+</tbody></table>
+<h2>核对展开配置与实际环境</h2>
+<pre>docker compose config
+docker compose ps -a
+docker compose exec robot printenv ROS_DOMAIN_ID</pre>
+<p>在 compose.yml 所在目录执行。robot 是服务名，exec 要求服务正在运行。先核对 config 中的镜像、挂载、网络和变量，再对照容器内 printenv 的值。</p>
+</section></div></article>
+<article><header><h1>Docker 与 Compose　更新与排障</h1><span>A4 横向　2 / 2</span></header>
+<div class="cols"><section><h2>切换镜像并核实版本</h2>
+<dl><dt>本地构建</dt><dd>服务定义含 build，修改 Dockerfile 后构建并更新服务。</dd></dl>
+<pre>docker compose up -d --build robot</pre>
+<dl><dt>镜像仓库更新</dt><dd>先把 image 改为目标标签，再拉取并重建。重建会中断该实例。</dd></dl>
+<pre>docker compose pull robot
+docker compose up -d --force-recreate robot
+docker compose images</pre>
+<p>pull 后原容器仍用原镜像；restart 只重启现有容器。需要精确确认时对照第 1 页的两个 ID，替换为实际容器名和目标镜像标签。</p>
+<h2>服务退出，或配置文件消失</h2>
+<pre>docker compose ps -a
+docker compose logs --tail=100 robot</pre>
+<p>先保留退出码和首次报错。服务已退出时，可用同一服务配置启动临时 shell。镜像需提供 bash；共享挂载仍可能写入业务数据。</p>
+<pre>docker compose run --rm --no-deps \
+  --entrypoint bash robot</pre>
+<p>挂载遮住镜像原目录时，查看容器的挂载记录。下例假设容器名为 robot_container。</p>
+<pre>docker inspect robot_container \
+  --format '{{json .Mounts}}'</pre>
+<p>核对 Type、Source、Destination、RW。bind 的源路径位于 daemon 主机。用相同镜像分别在有、无挂载时读取目标目录，可区分镜像缺文件和挂载遮挡。</p>
+</section><section><h2>ROS2 节点不可见，或仍运行旧代码</h2>
+<pre>docker compose exec robot ros2 node list</pre>
+<p>核对两端 ROS_DOMAIN_ID、RMW、网络模式与 DDS 发现配置。能列出节点后，再查话题两端。以下编译命令在容器内已加载 ROS 环境的工作区根目录执行。</p>
+<pre>colcon build --packages-select my_pkg
+source install/setup.bash
+ros2 pkg prefix my_pkg</pre>
+<p>核对安装前缀后重启节点。挂载使新源码可见；运行中的旧进程要在新构建的环境中重新启动，才会加载新产物。</p>
+<h2>清理前先确认影响对象</h2>
+<table><tbody>
+<tr><td><code>docker system df</code></td><td>只读。按镜像、容器、卷与缓存核对占用。</td></tr>
+<tr><td><code>docker compose stop</code></td><td>保留容器。docker compose start 可再次启动。</td></tr>
+<tr><td><code>docker rm robot</code></td><td>删除指定的已停止容器及可写层，先保留文件。</td></tr>
+<tr><td><code>docker rmi robot:v1</code></td><td>删除本地镜像标签；无其他引用时可能删除镜像。</td></tr>
+<tr><td><code>docker compose down</code></td><td>停止并删除项目容器和项目网络，默认保留命名卷。外部卷和网络由外部管理。</td></tr>
+</tbody></table>
+<p class="warn">删除卷前核对备份与恢复路径。<code>down -v</code> 还会删除项目声明的非外部命名卷和容器附着的匿名卷，数据库、地图或 rosbag 可能随之丢失。</p>
+<p>官方核查　<a href="https://docs.docker.com/reference/dockerfile/">Dockerfile 指令</a> · <a href="https://docs.docker.com/reference/compose-file/">Compose 配置</a> · <a href="https://docs.docker.com/reference/cli/docker/compose/down/">down 的删除范围</a></p>
+</section></div></article></body></html>

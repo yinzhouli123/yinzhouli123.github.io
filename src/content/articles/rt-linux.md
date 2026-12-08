@@ -1,12 +1,10 @@
 ---
-title: "实时 Linux 工作速查"
+title: "实时 Linux：控制线程的延迟从哪里来"
 summary: "控制循环抖动，延迟来自唤醒还是循环内的工作？用 cyclictest 建立同负载对照，再核对控制线程的 CPU、优先级和各阶段耗时。"
 category: "控制与实时"
 date: "2026-12-04"
 order: 8
 readingTime: 4
-shortTitle: "实时 Linux 速查"
-spineColor: "#c15f3c"
 lookup: {"task": "怎样读 cyclictest 的唤醒延迟？", "section": "测量与定位", "checks": [{"key": "-t1 -i1000", "reading": "单线程以 1000 μs 为计划唤醒间隔。直方图记录实际唤醒相对计划时刻的偏差，单位为 μs。"}, {"key": "-h200", "reading": "200 是直方图范围。连同 Max、溢出数、负载、绑核和测试时长一起记录；有限观测只覆盖本次工况。"}]}
 ---
 
@@ -19,7 +17,8 @@ uname -a  # 内核版本与构建信息
 cat /sys/kernel/realtime   # 若目标内核提供此接口
 ulimit -r  # 当前 shell 可申请的实时优先级上限
 ulimit -l  # 当前 shell 的锁页限额
-cat /proc/sys/kernel/sched_rt_runtime_us
+cat /proc/sys/kernel/sched_rt_period_us   # 配额统计窗口，单位 μs
+cat /proc/sys/kernel/sched_rt_runtime_us  # 同一窗口的实时运行预算，−1 表示未设此项限制
 cat /proc/interrupts  # 按 CPU 比较 IRQ 计数，增量需两次取样
 ```
 

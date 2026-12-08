@@ -1,0 +1,132 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EtherCAT 主站与从站诊断 · 纸上速查</title><style>@page{size:A4 landscape;margin:8mm 10mm}*{box-sizing:border-box}body{margin:0;font:10pt/1.26 'PingFang SC',sans-serif;color:#242a25;background:#faf9f5}main{max-width:295mm;margin:auto;padding:8mm}article+article{break-before:page;margin-top:2rem}header{border-bottom:1.4pt solid #267565;padding-bottom:3pt;display:flex;justify-content:space-between;color:#256759}h1,h2{font-family:'Songti SC',serif}h1{font-size:19pt;margin:4pt 0}h2{font-size:12pt;color:#286859;margin:4pt 0 2pt}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6mm}.grid>div+div{border-left:1px solid #cad5ce;padding-left:4mm}table{width:100%;border-collapse:collapse}td,th{border-bottom:.5pt solid #cad5ce;padding:1.25pt 3pt;text-align:left;vertical-align:top;overflow-wrap:normal}.esm th,.esm td:nth-child(2){white-space:nowrap}th{background:#e6eee8}p,.note{margin:2pt 0 4pt}code{font:1em Menlo,monospace}pre{white-space:pre-wrap;overflow-wrap:normal;background:#f0f3ef;padding:3pt 5pt;margin:3pt 0;font:10pt/1.4 Menlo,monospace}section{break-inside:avoid}tr{break-inside:avoid}@media print{main{padding:0;max-width:none}body{background:white}article+article{margin:0}}@media screen and (max-width:850px){.grid{display:block}.grid>div+div{border:0;padding:0}main{padding:12px}.scroll{overflow:auto}table{min-width:30em}}@media print{article:nth-child(2) .grid{grid-template-columns:minmax(0,1.58fr) minmax(0,1fr)}.state,.commands code{white-space:nowrap}}
+</style>
+<main>
+<article>
+<header><strong>EtherCAT 主站与从站诊断</strong><span>IgH / EtherLab CLI 1.6　1/2</span></header>
+<h1>从 ESM 状态追到周期反馈</h1>
+<div class="grid">
+<div>
+<section><h2>核对 ESM 状态</h2><div class="note"><code>ethercat domains -m 0 -v</code> 对照实际与期望 WKC；若不足，再按本 domain 的参与者检查从站和映射。</div><div class="scroll"><table class="esm">
+<thead><tr><th>状态</th><th>值</th><th>Mailbox</th><th>Inputs</th><th>Outputs</th><th>典型工作</th></tr></thead>
+<tbody>
+<tr><td>INIT</td><td><code>0x01</code></td><td>否</td><td>否</td><td>否</td><td>基础初始化、SII/寄存器配置</td></tr>
+<tr><td>BOOT（可选）</td><td><code>0x03</code></td><td>Boot mailbox</td><td>否</td><td>否</td><td>常用于 FoE 固件下载；不是正常控制状态</td></tr>
+<tr><td>PRE-OP</td><td><code>0x02</code></td><td>是</td><td>否</td><td>否</td><td>CoE SDO 配置</td></tr>
+<tr><td>SAFE-OP</td><td><code>0x04</code></td><td>是</td><td>是</td><td>不正常应用运动输出</td><td>验证输入和同步</td></tr>
+<tr><td>OP</td><td><code>0x08</code></td><td>是</td><td>是</td><td>是</td><td>完整周期交换</td></tr>
+</tbody>
+</table></div></section>
+<section><h2>核对各次状态转换</h2><div class="scroll"><table>
+<thead><tr><th>典型转换</th><th>MainDevice/从站正在完成</th><th>完成检查</th></tr></thead>
+<tbody>
+<tr><td>INIT → <span class="state">PRE-OP</span></td><td>配置/启用 mailbox 通道</td><td>实际 AL Status = <span class="state">PRE-OP</span>，无阻塞 AL code</td></tr>
+<tr><td><span class="state">PRE-OP</span> → <span class="state">SAFE-OP</span></td><td>配置 SM/FMMU/PDO/DC，开始安全输入交换</td><td>Inputs、同步和配置可用</td></tr>
+<tr><td><span class="state">SAFE-OP</span> → OP</td><td>允许正常应用 Outputs</td><td>实际 OP、WKC/周期数据符合预期</td></tr>
+<tr><td>OP → <span class="state">SAFE-OP</span></td><td>停止正常应用运动 Outputs，保留 Inputs</td><td>实际 <span class="state">SAFE-OP</span>；设备输出进入定义的安全行为</td></tr>
+<tr><td>任意降级/ERROR</td><td>配置、同步、watchdog 或应用层条件失败</td><td>AL Status/Code + master 日志；不要只重发 OP</td></tr>
+</tbody>
+</table></div></section>
+<section><h2>三套状态分别看什么</h2><p>ESM 查通信能力，CiA 402 查驱动功率与运动状态，ros2_control 查硬件与控制器生命周期。进入 OP 后仍要读驱动反馈。</p></section>
+<section><h2>判断周期交换</h2><p>Frame deadline / period 查超期与抖动。WKC 为 17/18 表示至少部分预期访问未完成。ESM / AL Status 查拒绝 OP 的从站；DC deviation 查时钟偏差；Input age / skew 查过期或跨批次反馈。</p></section>
+</div>
+<div>
+<section><h2>从字节定位到字段</h2><div class="note">用 <code>ethercat pdos -m 0 -p 2</code> 核对字段、顺序与位长，再解码过程映像。</div><div class="scroll"><table>
+<thead><tr><th>概念</th><th>回答的问题</th></tr></thead>
+<tbody>
+<tr><td>PDO mapping</td><td>周期数据里有哪些对象、顺序和 bit 长度？</td></tr>
+<tr><td>FMMU</td><td>全网逻辑地址怎样映射到从站本地内存？</td></tr>
+<tr><td>SyncManager</td><td>ESC 总线侧与本地应用如何安全协调一段 buffer？</td></tr>
+<tr><td>Domain（IgH）</td><td>应用把哪些周期数据组织成一段 process image？</td></tr>
+</tbody>
+</table></div></section><section><h2>现场字段来自哪里？</h2><p>PHY 收发信号，ESC 处理通信。应用经 PDI 访问 ESC 的 DPRAM，主站在 process image 汇总输入和输出。SII 位于设备 EEPROM，ESI 是主站侧描述文件，实际配置需查 config 与 pdos。</p></section>
+<section><h2>区分过程映像与真实反馈</h2><div class="note">从主站看，Output 对应从站 RxPDO，Input 对应 TxPDO。0x1600 / 0x1A00 定义映射；0x1C12 / 0x1C13 定义 assignment。改配置前对照 ESI 与设备手册。</div></section>
+<section><h2>对照同一映射的输出与输入</h2><div class="note"><pre>方向  对象映射                 小端字节
+输出  6040:00/16 + 607A:00/32   0F 00 E8 03 00 00
+输入  6041:00/16 + 6064:00/32   27 00 20 03 00 00</pre>该构造例按小端解码，输出目标为 1000，输入状态字为 0x0027、实际位置为 800。位置值仍是设备原始单位；先核对各自的类型、符号、比例与采样时刻，再解释偏差。</div></section>
+<section><h2>解释 WKC 和 DC</h2><div class="note">读写 datagram 中，仅读成功贡献 1、仅写成功贡献 2、均成功贡献 3。按命令和预期访问核对 WKC，继续查参与从站、映射与错误计数。对 DC 另查参考时钟、SYNC0/1 周期、相位和数据到达窗口。</div></section>
+<section><h2>什么时候追物理链路？</h2><div class="note">同一工况连续两次读 CRC/PHY 计数。计数增长且 WKC 波动时，检查线缆、端口与主站帧时序。WKC 匹配但反馈错误时，检查字节序、有效位和年龄。分别记录主机唤醒延迟、DC 偏差与反馈年龄。若只是 SAFEOP 和 WKC 不匹配同时出现，保留时序记录，再判定两者的关系。</div></section>
+</div>
+</div></article>
+<article>
+<header><strong>EtherCAT 主站与从站诊断</strong><span>IgH / EtherLab CLI 1.6　2/2</span></header>
+<h1>按主站与从站位置核对命令和应答</h1>
+<div class="grid">
+<div>
+<section><h2>按任务选择主站命令</h2><div class="scroll"><table class="commands">
+<thead><tr><th>目的</th><th>命令模板</th><th>读法/风险</th></tr></thead>
+<tbody>
+<tr><td>主站概况</td><td><code>ethercat master -m 0</code></td><td>Link、响应从站数、设备</td></tr>
+<tr><td>实际从站</td><td><code>ethercat slaves -m 0 [-v]</code></td><td>绝对环位置、alias:relative、ESM、名称</td></tr>
+<tr><td>应用配置</td><td><code>ethercat config -m 0 [-v]</code></td><td>期望身份、附着位置、PDO/启动 SDO</td></tr>
+<tr><td>周期 domain</td><td><code>ethercat domains -m 0 [-d 0] [-v]</code></td><td>LogBaseAddr、Size、WKC；<code>-v</code> 展开 FMMU/字节</td></tr>
+<tr><td>SM/PDO mapping</td><td><code>ethercat pdos -m 0 -p 4</code></td><td>单从站；SM、PDO assignment、entry</td></tr>
+<tr><td>对象字典说明</td><td><code>ethercat sdos -m 0 -p 4</code></td><td>地址、权限、类型；不是当前值</td></tr>
+<tr><td>读 CoE 对象</td><td><code>ethercat upload -m 0 -p 4 -t uint16 0x6041 0</code></td><td>单从站；只读请求</td></tr>
+<tr><td>CRC/PHY</td><td><code>ethercat crc -m 0</code></td><td>观察；<code>crc reset</code> 会清证据</td></tr>
+<tr><td>读寄存器/SII</td><td><code>reg_read</code> / <code>sii_read</code></td><td>低层只读请求</td></tr>
+<tr><td>写 SDO</td><td><code>ethercat download ...</code></td><td><span class="tag danger">写设备</span></td></tr>
+<tr><td>请求 ESM</td><td><code>ethercat states ... OP</code></td><td><span class="tag danger">改状态</span></td></tr>
+<tr><td>重新扫描</td><td><code>ethercat rescan -m 0</code></td><td><span class="tag danger">扰动主站</span></td></tr>
+<tr><td>写寄存器/SII/alias</td><td><code>reg_write</code>/<code>sii_write</code>/<code>alias</code></td><td><span class="tag danger">高风险</span></td></tr>
+</tbody>
+</table></div></section>
+<section><h2>先固定主站和从站</h2><div class="note"><code>ethercat slaves -m 0</code> 查实际拓扑，再核对设备身份。下列参数随子命令改变语义。</div><div class="scroll"><table><tbody>
+<tr><th><code>slaves/pdos/upload -p 2</code></th><td>绝对环位置 2</td></tr>
+<tr><th><code>-a 100 -p 1</code></th><td>alias 100 后相对位置 1</td></tr>
+<tr><th><code>-a 100</code></th><td>可能选择 alias 组内多台；遇到新 alias 停止</td></tr>
+<tr><th><code>config -p 2</code></th><td>特别：假定 alias 0，配置相对位置 2</td></tr>
+</tbody></table></div></section>
+</div>
+<div>
+<section><h2>区分本地选址和从站返回</h2><div class="note">按实际拓扑选择位置。下例读取主站 0、环位置 2 的状态字。<br><code>ethercat upload -m 0 -p 2 -t uint16 0x6041 0</code></div><div class="scroll"><table><tbody>
+<tr><th>成功</th><td>本次对象读取完成；只说明本次返回值</td></tr>
+<tr><th>protocol timeout</th><td>未按时完成有效应答；根因待查</td></tr>
+<tr><th>SDO abort</th><td>收到从站明确拒绝；查 abort code、地址、权限</td></tr>
+<tr><th>requires a single slave</th><td>本地选择失败，请求尚未发给某台从站</td></tr>
+</tbody></table></div></section>
+<section><h2>按 abort code 查原因</h2><div class="note">保存原始错误码、对象地址和请求类型。若仅超时，检查应答路径与状态。</div><div class="scroll"><table>
+<thead>
+<tr>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x05030000</td>
+<td>Toggle bit 未交替</td>
+</tr>
+<tr>
+<td>0x05040000</td>
+<td>协议超时</td>
+</tr>
+<tr>
+<td>0x05040001</td>
+<td>命令说明符无效或未知</td>
+</tr>
+<tr>
+<td>0x06010000 / 0x06010002</td>
+<td>不支持访问 / 写只读对象</td>
+</tr>
+<tr>
+<td>0x06020000 / 0x06090011</td>
+<td>对象 / 子索引不存在</td>
+</tr>
+<tr>
+<td>0x06040041 / 0x06040042</td>
+<td>不可映射 / 映射长度超限</td>
+</tr>
+<tr>
+<td>0x06090030</td>
+<td>参数超范围</td>
+</tr>
+<tr>
+<td>0x08000022</td>
+<td>当前设备状态不允许</td>
+</tr>
+</tbody>
+</table></div></section>
+<section><h2>核对同一台从站</h2><div class="note">用 <code>ethercat config -m 0 -v</code> 对照配置与附着设备，再用 <code>ethercat domains -m 0 -d 0 -v</code> 查域内字节。选择失败时先查主站和位置；有 abort 时记录对象、权限与错误码；协议超时时对照 ESM 和通信路径。读取到一个 SDO 值后仍需周期反馈确认应用拿到新样本。</div></section>
+</div>
+</div></article>
+</main></html>

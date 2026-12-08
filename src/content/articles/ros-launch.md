@@ -1,60 +1,54 @@
 ---
-title: "ROS2 Launch 功能速查"
+title: "ROS 2 Launch：参数怎样到达节点"
 summary: "启动后找不到话题，或参数没有生效？从命名空间推导端点全名，用节点信息和参数读回值检查 Launch 配置。"
 category: "通信与调度"
 date: "2026-12-04"
-order: 3
-readingTime: 6
-shortTitle: "ROS2 Launch"
-spineColor: "#2b7a6c"
+order: 6
+readingTime: 7
+search: {"sections": [{"heading": "话题重映射与命名空间", "aliases": ["/scan", "激光话题改名", "重映射后找不到话题"]}]}
 lookup: {"task": "激光话题重映射后去了哪里？", "section": "话题重映射与命名空间", "checks": [{"key": "scan → lidar", "reading": "节点在 /front 下时，相对目标解析为 /front/lidar。目标写成 /lidar 时则落在根命名空间。"}, {"key": "ros2 node info <节点全名>", "reading": "用运行节点的全名查询其实际端点，再到解析后的话题观察数据。"}]}
 ---
-
-<blockquote>
-<p>下文是 Python launch 文件中的动作片段。把要执行的动作加入 generate_launch_description() 返回的 LaunchDescription，包名与可执行文件替换为已安装的名称。</p>
-</blockquote>
 
 <span id="1-参数注入"></span>
 
 ## 参数从哪里来
 
+驱动节点的波特率同时出现在 YAML 和启动参数里，运行时会读到哪个值？下面的 Python launch 文件先加载 YAML，再传入串口名和波特率。运行前替换包名、程序和 YAML 路径，确认节点声明了相应参数；新增动作应放进返回的 LaunchDescription。
+
 ```python
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
-from launch.substitutions import PathJoinSubstitution
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
-# parameters 接受 YAML 路径或参数字典；两者也可以依次传入。
-
-# 先载入默认配置，再用字典覆盖同名键
-Node(
-    package="my_pkg",
-    executable="my_node",
-    parameters=[
-        PathJoinSubstitution([FindPackageShare("my_pkg"), "config", "default.yaml"]),
-        {"serial_port": "/dev/ttyUSB0", "baud_rate": 115200},      # 覆盖 YAML 中的同名参数
-    ],
-)
+def generate_launch_description():
+    baud = DeclareLaunchArgument("baud_rate", default_value="115200")
+    defaults = PathJoinSubstitution([FindPackageShare("my_pkg"), "config", "default.yaml"])
+    driver = Node(
+        package="my_pkg",
+        executable="my_node",
+        name="driver",
+        parameters=[
+            defaults,  # 先读取与 /driver 匹配的 YAML 参数
+            {"serial_port": "/dev/ttyUSB0",
+             "baud_rate": ParameterValue(LaunchConfiguration("baud_rate"), value_type=int)},
+        ],
+    )
+    return LaunchDescription([baud, driver])  # 先声明启动参数，再求节点参数的值
 ```
 
 <span id="8-动态参数声明"></span>
 
-要在启动命令里改串口速率，先声明 launch 参数，再把它传给节点。
+若将这份文件安装为 `my_pkg/launch/driver.launch.py`，下面两条命令分别在启动终端和观察终端运行。
 
-```python
-from launch.actions import DeclareLaunchArgument
-from launch.substitutions import LaunchConfiguration
-baud_rate_arg = DeclareLaunchArgument(
-    "baud_rate",
-    default_value="115200",
-    description="Serial port baud rate",
-)
+```bash
+ros2 launch my_pkg driver.launch.py baud_rate:=57600  # 覆盖本例的默认波特率
+```
 
-# 在节点中使用
-Node(
-    package="my_pkg",
-    executable="my_node",
-    parameters=[{"baud_rate": LaunchConfiguration("baud_rate")}],
-)
+```bash
+ros2 param get /driver baud_rate  # 节点应报告整数 57600；再查设备端的串口配置
 ```
 
 <span id="13-加载参数文件到-node-namespace"></span>
@@ -77,7 +71,7 @@ Node(
 )
 ```
 
-<p>可用 <code>ros2 param get /robot_A/controller kp</code> 核对节点实际使用的值。</p>
+<p>启动后运行 <code>ros2 param get /robot_A/controller kp</code>。按上例应读到 1.0；若读到节点默认值，先用 <code>ros2 node list</code> 把实际节点全名与 YAML 第一行逐字对齐。</p>
 
 <span id="2-话题重映射"></span>
 

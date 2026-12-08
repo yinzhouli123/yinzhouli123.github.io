@@ -9,7 +9,7 @@ const articles = (await getCollection('articles'))
   .sort((a, b) => a.data.order - b.data.order)
   .slice(0, 6);
 const allHandbooks = (await getCollection('handbooks')).sort((a, b) => a.data.order - b.data.order);
-const handbooks = allHandbooks.slice(0, 6);
+const handbooks = allHandbooks;
 ---
 
 <BaseLayout title="Robotics Notes · 机器人工程手记">
@@ -31,8 +31,11 @@ const handbooks = allHandbooks.slice(0, 6);
     <div class="wrap">
       <div class="section-header">
         <div>
-          <h2>工程书架</h2>
-          <p class="section-sub">整本系统速查，写代码与排障时随时翻阅核对。</p>
+          <div class="shelf-title">
+            <h2>工程书架</h2>
+            <a class="more-link" href={withBase('/cheatsheets/')}>可打印速查表 →</a>
+          </div>
+          <p class="section-sub">按现场现象、命令和字段找判据，每本都有可打印速查表。</p>
         </div>
         <a class="more-link" href={withBase('/handbooks/')}>全部书目（{allHandbooks.length}）→</a>
       </div>
@@ -48,7 +51,7 @@ const handbooks = allHandbooks.slice(0, 6);
       <div class="section-header">
         <div>
           <h2>专题手记</h2>
-          <p class="section-sub">单个工程问题拆解，聚焦时序、坐标系与可验证边界。</p>
+          <p class="section-sub">从消息就绪读到硬件输出，两部手记连读；其余专题从各自的工程问题展开。</p>
         </div>
         <a class="more-link" href={withBase('/articles/')}>全部手记 →</a>
       </div>
@@ -70,3 +73,7 @@ const handbooks = allHandbooks.slice(0, 6);
     </div>
   </section>
 </BaseLayout>
+
+<style>
+  .shelf-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+</style>

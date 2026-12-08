@@ -1,0 +1,18 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  lookup?: CollectionEntry<'handbooks'>['data']['lookup'];
+  headings: { text: string; slug: string }[];
+  page: string;
+}
+
+const { lookup, headings, page } = Astro.props;
+const section = lookup && headings.find(heading => heading.text === lookup.section);
+if (lookup && !section) throw new Error(`缺少查阅章节：${page} · ${lookup.section}`);
+---
+
+{lookup && section && <nav class="quick-reference" id="lookup-task" aria-label="查阅入口">
+  <a href={`#${section.slug}`}>{lookup.answer ?? section.text}</a>
+  <slot />
+</nav>}

@@ -1,0 +1,136 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ros2_control 状态与超时 · 纸上速查</title><style>@page{size:A4 landscape;margin:8mm 10mm}*{box-sizing:border-box}body{margin:0;font:10pt/1.26 'PingFang SC',sans-serif;color:#242a25;background:#faf9f5}main{max-width:295mm;margin:auto;padding:8mm}article+article{break-before:page;margin-top:2rem}header{border-bottom:1.4pt solid #267565;padding-bottom:3pt;display:flex;justify-content:space-between;color:#256759}h1,h2{font-family:'Songti SC',serif}h1{font-size:19pt;margin:4pt 0}h2{font-size:12pt;color:#286859;margin:4pt 0 2pt}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6mm}.grid>div+div{border-left:1px solid #cad5ce;padding-left:4mm}table{width:100%;border-collapse:collapse}td,th{border-bottom:.5pt solid #cad5ce;padding:1.25pt 3pt;text-align:left;vertical-align:top;overflow-wrap:normal}th{background:#e6eee8}p,.note{margin:2pt 0 4pt}code{font:1em Menlo,monospace}pre{white-space:pre-wrap;overflow-wrap:normal;background:#f0f3ef;padding:3pt 5pt;margin:3pt 0;font:10pt/1.4 Menlo,monospace}section{break-inside:avoid}tr{break-inside:avoid}@media print{main{padding:0;max-width:none}body{background:white}article+article{margin:0}}@media screen and (max-width:850px){.grid{display:block}.grid>div+div{border:0;padding:0}main{padding:12px}.scroll{overflow:auto}table{min-width:30em}}</style>
+<main>
+<article>
+<header><strong>ros2_control 状态与超时</strong><span>ROS2 Jazzy · 按本机 CLI 复核　1/2</span></header>
+<h1>激活失败时核对组件、接口与驱动</h1>
+<div class="grid">
+<div>
+<section><h2>硬件状态与接口能力</h2><div class="scroll"><table>
+<thead><tr><th>Hardware 主状态</th><th>System/Actuator 接口能力</th><th>此状态代表</th></tr></thead>
+<tbody>
+<tr><td>UNCONFIGURED</td><td>state/command 不供控制器使用</td><td>配置已解析，但通信与硬件尚未准备完成</td></tr>
+<tr><td>INACTIVE</td><td>state 可读；语义上不得应用运动 command</td><td>通信/状态读取已准备，可执行安全检查</td></tr>
+<tr><td>ACTIVE</td><td>state + command 可用于控制</td><td>插件承诺功率/运动与周期控制条件已满足</td></tr>
+<tr><td>FINALIZED</td><td>不可继续使用</td><td>软件生命周期终态；不代表物理安全</td></tr>
+</tbody>
+</table></div></section>
+<section><h2>现场观察命令</h2><p>先用 <code>ros2 node list</code> 确认管理器全名；示例使用 /controller_manager。</p><div class="scroll"><table>
+<thead><tr><th>目的</th><th>命令</th></tr></thead>
+<tbody>
+<tr><td>列 controller</td><td><code>ros2 control list_controllers</code></td></tr>
+<tr><td>列硬件组件</td><td><code>ros2 control list_hardware_components -v</code></td></tr>
+<tr><td>列 hardware interfaces</td><td><code>ros2 control list_hardware_interfaces</code></td></tr>
+<tr><td>查当前版本的切换选项</td><td><code>ros2 control switch_controllers --help</code></td></tr>
+<tr><td>查看参数</td><td><code>ros2 param get /controller_manager update_rate</code></td></tr>
+<tr><td>节点/话题/服务</td><td><code>ros2 node info /controller_manager</code><br/><code>ros2 topic hz ...</code></td></tr>
+</tbody>
+</table></div></section>
+<section><h2>按现象选下一项检查</h2><div class="scroll"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>先查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>激活失败</td>
+<td>硬件状态、接口 claim、驱动握手、命令初值</td>
+</tr>
+<tr>
+<td>关节启动跳变</td>
+<td>实际位置有效性、模式、零值/旧命令、单位和变化率</td>
+</tr>
+<tr>
+<td>RT 抖动</td>
+<td>日志/分配/等待、快照年龄、总线阻塞与整周期耗时</td>
+</tr>
+<tr>
+<td>停用后仍输出</td>
+<td>HWI 输出门控与驱动器实际状态，不只看 controller inactive</td>
+</tr>
+<tr>
+<td>组切换部分成功</td>
+<td>各控制器实际状态、接口资源与应用恢复策略</td>
+</tr>
+</tbody>
+</table></div></section>
+</div>
+<div>
+<section><h2>控制器状态与占用</h2><div class="note"><code>ros2 control list_controllers -v</code> 对照 <code>ros2 control list_hardware_interfaces</code>。控制器 active 后，还要查目标接口归属。</div><div class="scroll"><table>
+<thead><tr><th>Controller 状态</th><th>典型行为</th><th>观察</th></tr></thead>
+<tbody>
+<tr><td>UNCONFIGURED</td><td>插件已加载，尚未建立运行配置</td><td><code>list_controllers</code></td></tr>
+<tr><td>INACTIVE</td><td>已配置但不执行控制 update；不占用运行所需 command interfaces</td><td>接口声明、配置参数</td></tr>
+<tr><td>ACTIVE</td><td>参与 update，认领所需接口并生成命令</td><td>claimed interfaces、update/diagnostics</td></tr>
+<tr><td>FINALIZED</td><td>终态，不再参与控制</td><td>生命周期状态</td></tr>
+</tbody>
+</table></div></section>
+<section><h2>回调返回值承诺了什么？</h2><div class="scroll"><table>
+<thead><tr><th>回调/结果</th><th>正常职责</th><th>失败要点</th></tr></thead>
+<tbody>
+<tr><td><code>on_init()</code><br/>UNCONFIGURED</td><td>解析/验证 HardwareInfo；预分配固定结构</td><td>配置无效则失败；不建立运动承诺</td></tr>
+<tr><td><code>on_configure()</code><br/>→ INACTIVE</td><td>建立通信、核对身份/接口/PDO；安全读取状态</td><td>设备少轴/身份错/配置不完整不能成功</td></tr>
+<tr><td><code>on_activate()</code><br/>→ ACTIVE</td><td>安全初始化命令，逐轴使能并等待新鲜确认</td><td>只发 enable 不够；部分成功要回滚</td></tr>
+<tr><td><code>read()/write()</code></td><td>有界交换状态/命令，检查契约</td><td>返回 <code>return_type::ERROR</code> 传播运行故障</td></tr>
+<tr><td><code>on_deactivate()</code><br/>→ INACTIVE</td><td>安全停止/撤销使能/抱闸并确认</td><td>无确认不能谎报 SUCCESS</td></tr>
+<tr><td><code>on_cleanup()</code><br/>→ UNCONFIGURED</td><td>停止线程、释放通信和部分资源</td><td>不能留下仍可写的后台路径</td></tr>
+<tr><td><code>on_error()</code></td><td>尽力进入安全、可诊断状态</td><td>SUCCESS → UNCONFIGURED；FAILURE/ERROR → FINALIZED</td></tr>
+</tbody>
+</table></div></section>
+<section><h2>放行第一拍</h2><div class="note">逐轴确认有效且新鲜的反馈、工作模式及初始目标，再核对驱动对每一步状态请求的反馈。部分轴尚未确认时，应保留故障轴记录并按项目的回滚方案处置。</div></section>
+</div>
+</div></article>
+<article>
+<header><strong>ros2_control 状态与超时</strong><span>ROS2 Jazzy · 按本机 CLI 复核　2/2</span></header>
+<h1>沿同一拍定位反馈过期与发送超时</h1>
+<div class="grid">
+<div>
+<section><h2>按字段验收本批反馈</h2><div class="note">逐轴核对有效位、批次与最近时间。缺一轴时，回查通信线程的接收和提交记录。</div><div class="scroll"><table>
+<thead><tr><th>字段/检查</th><th>正常条件</th><th>失败</th></tr></thead>
+<tbody>
+<tr><td><code>valid_axes_mask</code></td><td>全部必需轴有效</td><td>缺少必需轴时拒绝本批</td></tr>
+<tr><td><code>sequence/batch</code></td><td>属于同一采集批次/周期定义</td><td>撕裂快照</td></tr>
+<tr><td><code>received_at</code></td><td><code>now - received_at ≤ state_timeout</code></td><td><code>read() ERROR</code></td></tr>
+<tr><td><code>max_skew</code></td><td>同一时基下最晚与最早采样的差值 ≤ 允许时差</td><td>不提交候选快照</td></tr>
+<tr><td><code>comm_fault/WKC</code></td><td>总线数据有效</td><td>不把看似齐全的数据发布</td></tr>
+<tr><td>CiA 402/fault</td><td>满足当前生命周期契约</td><td>记录具体 drive fault</td></tr>
+</tbody>
+</table></div></section>
+<section><h2>主循环、硬件与控制器的节拍</h2><div class="scroll"><table>
+<thead><tr><th>频率</th><th>谁配置/决定</th><th>关系</th></tr></thead>
+<tbody>
+<tr><td>Controller Manager update rate</td><td>controller_manager 参数</td><td>主 read/update/write 调度基准</td></tr>
+<tr><td>Controller update rate</td><td>controller/异步 controller 配置</td><td>可低于或独立于 manager，按 Jazzy 能力/配置</td></tr>
+<tr><td>Hardware rw/通信周期</td><td>hardware info、插件、fieldbus master/线程</td><td>不会由 controller update_rate 自动设置</td></tr>
+</tbody>
+</table></div></section>
+<section><h2>跟踪同一条命令</h2><div class="note">记录 command_seq。write 将值交接给通信线程，实际发送成功后才更新 last_tx_at；再对照新鲜的 Statusword 和 actual。若只保留接收时戳，能算出的仅是接收后经过的时间。</div></section>
+<section><h2>三种时间各从哪里算？</h2><div class="note">控制间隔从相邻两拍起点算；分别测量 read、update、write；整拍耗时从 read 入口量到 write 返回；反馈年龄从可比较的采样时刻量到本拍读取。只有接收时戳时，单列接收后的等待时间。</div></section>
+</div>
+<div>
+<section><h2>区分超时的责任层</h2><div class="note">同一时段保留目标、快照、交接和实际发送时间。软件交接完成后还需总线与驱动反馈。</div><div class="scroll"><table>
+<thead><tr><th>超时</th><th>测量</th><th>责任层</th><th>典型处理</th></tr></thead>
+<tbody>
+<tr><td><code>reference_timeout</code></td><td>上层最后有效目标 age</td><td>controller</td><td>保持位置、零速、安全停止或报错，按项目定义</td></tr>
+<tr><td><code>handoff_timeout</code></td><td>command 无法交给通信线程多久</td><td><code>write()</code></td><td>有界容忍；持续失败 → ERROR</td></tr>
+<tr><td><code>tx_timeout</code></td><td>最后一次主机侧实际发送成功 age</td><td>hardware/通信层</td><td><code>write() ERROR</code>；不能等反馈也坏</td></tr>
+<tr><td><code>state_timeout</code></td><td>最后有效完整反馈 age</td><td><code>read()</code></td><td><code>read() ERROR</code></td></tr>
+<tr><td>drive watchdog</td><td>驱动多久没收到约定过程数据</td><td>驱动/从站</td><td>设备侧安全响应；主机软件失效后的后盾</td></tr>
+</tbody>
+</table></div></section>
+<section><h2>实时循环内的工作放在哪里？</h2><div class="scroll"><table>
+<thead><tr><th>实时 read/update/write 中避免</th><th>放在哪里</th></tr></thead>
+<tbody>
+<tr><td>阻塞 socket/CAN/EtherCAT I/O、无界等待、sleep</td><td>专用通信线程；实时侧看 timeout/fault</td></tr>
+<tr><td>动态分配、容器扩容、字符串拼接、格式化</td><td>init/configure 预分配；故障只写固定结构</td></tr>
+<tr><td>普通日志洪泛、文件/网络/参数服务、ROS service</td><td>非实时诊断线程；实时侧计数/错误码/时间戳</td></tr>
+<tr><td>可能无限阻塞的 mutex/condition_variable</td><td>RealtimeBuffer/ThreadSafeBox/原子量；有界尝试</td></tr>
+<tr><td>进程创建、插件加载、设备发现、生命周期长等待</td><td>非实时生命周期/管理线程</td></tr>
+<tr><td>异常穿过周期边界、页错误、未锁内存</td><td>启动前准备；捕获并转固定错误状态</td></tr>
+</tbody>
+</table></div></section>
+<section><h2>状态改变后怎样验收？</h2><div class="note">保存失败组件、控制器状态、接口归属和逐轴反馈。FINALIZED 后分别确认零速、抱闸与断电。若停用后仍有非零命令，核对插件的输出门控、实际发送记录以及驱动反馈。</div></section>
+</div>
+</div></article>
+</main></html>

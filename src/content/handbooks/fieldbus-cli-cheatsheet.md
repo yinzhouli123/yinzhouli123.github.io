@@ -1,16 +1,16 @@
 ---
 title: "EtherCAT 与 SocketCAN 命令行速查"
-summary: "轴状态不更新，先运行哪条命令？按主站和环位置选择 IgH 查询，或按 SocketCAN 接口过滤数据帧，先确认反馈来自哪台设备。"
+summary: "按设备位置查 IgH 1.6 的主站、从站与对象，或用 Linux SocketCAN 按帧标识符过滤反馈，并区分只读观察与会改变设备状态的操作。"
 category: "现场总线与驱动"
 date: "2026-12-04"
 order: 12
 readingTime: 5
+search: {"keywords": "ip link candump can-utils ethercat slaves can0"}
+printSheet: {"task": "按总线选择命令，区分只读查询与设备写入", "format": "A4 横向双栏 · 1 页"}
 shortTitle: "现场总线命令行工具"
 spineColor: "#4a6b82"
 lookup: {"task": "只看 can0 上的 0x703 标准数据帧", "section": "SocketCAN 接口与 can-utils", "checks": [{"key": "candump can0,703:C00007FF", "reading": "掩码同时检查 11 位标识符、扩展帧和远程帧标志。过滤后只能看到匹配的数据帧。"}, {"key": "DLC / data", "reading": "要确认节点 3 的 heartbeat，再核对长度、状态字节和到达间隔。"}]}
 ---
-
-<p class="muted">现场总线命令行速查 · IgH/EtherLab 1.6 · Linux SocketCAN/can-utils</p>
 
 ## 现场总线工具的适用层次
 
@@ -19,7 +19,7 @@ lookup: {"task": "只看 can0 上的 0x703 标准数据帧", "section": "SocketC
 ```bash
 ethercat master             # 盘点主站
 ethercat slaves -m 0        # 示例主站 0，核对实际环位置
-ethercat pdos -m 0 -p 2     # 示例环位置 2，读取这台从站的映射
+ethercat pdos -m 0 -p 2     # 示例环位置 2，核对反馈字段的索引、顺序和位长
 ```
 
 > 改从站状态、写对象或向 CAN 发帧前，按现场方案确认目标设备、轴号与安全条件。
@@ -67,7 +67,7 @@ ethercat pdos -m 0 -p 2     # 示例环位置 2，读取这台从站的映射
 </tbody>
 </table>
 
-<p>过滤器 703:C00007FF 同时比对 11 位标识符、扩展帧标志和远程帧标志。要判断它是不是节点 3 的 heartbeat，还要看数据长度、状态字节和到达间隔。</p>
+<p><code>candump can0,703:C00007FF</code> 持续监听，按 Ctrl+C 结束。过滤器 703:C00007FF 同时比对 11 位标识符、扩展帧标志和远程帧标志。要判断它是不是节点 3 的 heartbeat，还要看数据长度、状态字节和到达间隔。</p>
 
 <p><code>ip</code> 属于 iproute2，用来配置 SocketCAN 网络接口；<code>candump/cansend/...</code> 才属于 can-utils。can-utils 只处理原始 CAN 帧，不会自动知道某帧是 CANopen heartbeat、PDO 还是 SDO。</p>
 

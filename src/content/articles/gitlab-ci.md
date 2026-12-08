@@ -3,10 +3,8 @@ title: "GitLab CI、Runner 与跨架构构建"
 summary: "流水线卡在 pending，或构建成功却跑不起来？分别查 Runner 标签、needs 和 artifacts，再核对镜像平台与 ELF 架构。"
 category: "构建与部署"
 date: "2026-12-04"
-order: 14
-readingTime: 5
-shortTitle: "GitLab CI 与跨架构构建"
-spineColor: "#7a6a53"
+order: 9
+readingTime: 4
 lookup: {"task": "测试任务成功，实际跑了哪些用例？", "section": "最小依赖示例", "checks": [{"key": "ctest --test-dir build -N", "reading": "在测试 job 中列出用例，与预期名称逐项核对。先确认该 job 已下载构建产物。"}, {"key": "--no-tests=error", "reading": "CTest 3.22 的测试命令加上此选项后，零个测试会返回非零退出码。"}]}
 ---
 
@@ -57,18 +55,15 @@ build_core:
   stage: build
   script: ["cmake -S . -B build", "cmake --build build"]
   artifacts:
-    paths: [build/]
+    paths: [build/]  # 构建 job 完成后上传此目录
 test_core:
   stage: test
-  needs: [build_core]
+  needs: [build_core]  # 测试 job 等待构建，并下载它的产物
+  # CTest 3.22：没有注册测试也要让 job 失败
   script: ["ctest --test-dir build --output-on-failure --no-tests=error"]
 ```
 
-示例使用 CTest 3.22，项目已注册测试。`test_core` 要在自己的工作目录里拿到 `build_core` 生成的 `build/`，才能运行这些用例。
-
-1. **构建端**　`artifacts.paths` 指定 Runner 应上传的目录。删掉产物声明，任务间的依赖仍可满足，目录却不会通过这条路径交付。
-2. **测试端**　本例的 `needs` 会等待构建并下载其产物。若设置 `artifacts: false`，Runner 会跳过下载。检查产物是否过期，以及测试环境的工具、路径和二进制架构能否复用该目录。
-3. **用例数**　先用 `ctest --test-dir build -N` 核对预期用例。实际测试时，`--no-tests=error` 让零用例以非零状态退出。
+在测试 job 的工作目录运行 `ctest --test-dir build -N`，核对列出的用例名与数量。如果目录缺失，查构建 job 是否上传了产物、产物是否过期，以及依赖是否设置了 `artifacts: false`。目录已下载却无法启动用例，再查测试工具、构建时的绝对路径和二进制架构。
 
 ## 架构名称对照
 

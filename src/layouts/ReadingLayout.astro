@@ -18,6 +18,7 @@ interface Props {
   sectionHref: string;
   pageId: string;
   headings: Heading[];
+  chapterToc?: boolean;
 }
 
 const {
@@ -29,6 +30,7 @@ const {
   sectionLabel,
   sectionHref,
   pageId,
+  chapterToc = false,
   headings,
 } = Astro.props;
 
@@ -40,7 +42,7 @@ for (const id of details) {
     throw new Error(`目录锚点缺失：${pageId} #${id}`);
   }
 }
-const tocHeadings = headings.filter(h => h.depth === 2 || (h.depth === 3 && !details.has(h.slug)));
+const tocHeadings = headings.filter(h => h.depth === 2 || (!chapterToc && h.depth === 3 && !details.has(h.slug)));
 ---
 
 <BaseLayout title={`${title} · Robotics Notes`} description={summary}>
@@ -88,7 +90,7 @@ const tocHeadings = headings.filter(h => h.depth === 2 || (h.depth === 3 && !det
         <header class="doc-header" id="doc-header">
           <p class="eyebrow">{category}</p>
           <h1>{title}</h1>
-          {!Astro.slots.has('lookup') && <p class="doc-summary">{summary}</p>}
+          <p class="doc-summary">{summary}</p>
           <div class="doc-meta">
             <span>更新于 {date}</span>
             <span>约 {readingTime} 分钟阅读</span>

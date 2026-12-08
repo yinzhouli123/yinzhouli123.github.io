@@ -2,17 +2,16 @@
 title: "ROS2 中间件与底盘通信排查"
 summary: "能收到 /cmd_vel，底盘却不动？从目标订阅的完整名称、类型和 QoS 开始，沿控制器输出追到驱动反馈。"
 category: "通信与调度"
-date: "2026-12-04"
-order: 1
-readingTime: 16
-shortTitle: "DDS 与 ROS2 中间件"
-spineColor: "#2b7a6c"
+date: "2026-12-07"
+order: 4
+readingTime: 17
+search: {"sections": [{"heading": "底盘不动时，下一步查哪里？", "aliases": ["话题收不到", "收不到速度指令", "订阅没有消息", "/cmd_vel", "QoS"]}], "referenceTerms": ["/cmd_vel", "QoS"]}
 lookup: {"task": "终端收到速度指令，底盘订阅能收到吗？", "section": "底盘不动时，下一步查哪里？", "checks": [{"key": "ros2 topic info /cmd_vel --verbose", "reading": "找到实际发布端与底盘订阅端，核对完整话题名、消息类型与 QoS。"}, {"key": "BEST_EFFORT → RELIABLE", "reading": "发布者只提供尽力传输时，要求可靠传输的订阅者无法匹配。另一个 echo 进程收到样本，只能证明它自己的接收链路。"}]}
 ---
 
 ## 一、通信与控制的分层
 
-终端收到了 <span class="ros-topic">/cmd_vel</span>，底盘就一定会动吗？这只能说明终端的订阅收到了这条消息。先分清一条速度指令从发布到执行，各由谁负责。
+同一条速度消息可以送到多个订阅者。终端的 echo 进程和底盘控制器各有自己的端点，排查时要先找到控制器的订阅，再沿着它的输出查驱动反馈。
 
 ## 通信实体与职责
 
@@ -215,7 +214,7 @@ echo "$RMW_IMPLEMENTATION"
 ros2 doctor --report
 ros2 node list
 ros2 topic list
-ros2 multicast receive
+ros2 multicast receive  # 本机等待；在对端另一终端执行 ros2 multicast send
 ```
 
 <p><code>ros2 multicast receive</code> 需要和另一端配合测试发送；具体命令支持与网络行为取决于当前 ROS2 安装。<code>ros2 doctor --report</code> 可以帮助检查环境，但它不是 DDS 网络可达性的完整证明。</p>
@@ -443,6 +442,12 @@ echo "$RMW_IMPLEMENTATION"
 1. 先对照遥控端与控制器的完整话题名。修正订阅后，检查控制器是否已按新指令更新目标轮速。
 2. 目标已更新而底盘仍不动，再沿硬件写出追到驱动。查清使能反馈超时的原因，满足设备规定的复位条件后，再复位并低速验证。
 
+## RViz 重开后收不到旧地图
+
+地图服务保持运行，重开 RViz 后看不到地图，重发地图又能显示。先在故障仍在时运行 `ros2 topic info /map --verbose`，核对发布者和 RViz 的实际端点、Reliability 与 Durability。发布者提供 Transient Local，晚到读者请求 Volatile 时，双方可以交换新样本，读者却取不到先前的地图。
+
+一次助手运行的本机对照使用 macOS arm64、Python 3.13.5 和 cyclonedds 11.1.0，用整数代表地图。发布者保持存活，两个晚到读者都已匹配；重发前，Volatile 读者为空，Transient Local 读者取到 1。发布者发 2 后，两者都收到 2。这次观测覆盖原生 Cyclone DDS。Jazzy 的地图节点、RViz 渲染与现场故障仍需分别取证。
+
 ## 七、常用命令速查表
 
 ### 1. ROS2 通信观察
@@ -502,7 +507,8 @@ echo "$ROS_DOMAIN_ID"
 echo "$RMW_IMPLEMENTATION"
 ip addr
 ip route
-ping -c 4 <对端IP>
+read -r -p "对端 IP: " peer
+ping -c 4 "$peer"  # 比较丢包和往返时间，再检查 DDS 端点发现
 ```
 
 <p><code>ping</code> 主要测试 IP 层的 ICMP 可达性，不等于 ROS2 通信成功。</p>

@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CiA 402 状态字 · 纸上速查</title><style>@page{size:A4 landscape;margin:8mm 10mm}*{box-sizing:border-box}body{margin:0;font:10pt/1.26 'PingFang SC',sans-serif;color:#242a25;background:#faf9f5}main{max-width:295mm;margin:auto;padding:8mm}article+article{break-before:page;margin-top:2rem}header{border-bottom:1.4pt solid #267565;padding-bottom:3pt;display:flex;justify-content:space-between;color:#256759}h1,h2{font-family:'Songti SC',serif}h1{font-size:19pt;margin:4pt 0}h2{font-size:12pt;color:#286859;margin:4pt 0 2pt}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6mm}.grid>div+div{border-left:1px solid #cad5ce;padding-left:4mm}table{width:100%;border-collapse:collapse}td,th{border-bottom:.5pt solid #cad5ce;padding:1.25pt 3pt;text-align:left;vertical-align:top;overflow-wrap:normal}th{background:#e6eee8}p,.note{margin:2pt 0 4pt}code{font:1em Menlo,monospace}pre{white-space:pre-wrap;overflow-wrap:normal;background:#f0f3ef;padding:3pt 5pt;margin:3pt 0;font:10pt/1.4 Menlo,monospace}section{break-inside:avoid}tr{break-inside:avoid}@media print{main{padding:0;max-width:none}body{background:white}article+article{margin:0}}@media screen and (max-width:850px){.grid{display:block}.grid>div+div{border:0;padding:0}main{padding:12px}.scroll{overflow:auto}table{min-width:30em}}@page{size:A4 portrait;margin:12mm}main{max-width:200mm}.grid{display:block}</style><main><article><header><strong>CiA 402 状态字</strong><span>CANopen / EtherCAT CoE　1/1</span></header><h1>请求、反馈与状态掩码</h1><div class="grid"><div><section><h2>把请求与反馈配成一对</h2><div class="note">记录轴号和反馈时刻。每次发出请求后读回同一轴的新 0x6041，再判断下一步。</div><div class="scroll"><table>
+<thead><tr><th>对象</th><th>方向</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>0x6040</code> Controlword</td><td>主机 → 驱动器</td><td>请求状态转换</td></tr>
+<tr><td><code>0x6041</code> Statusword</td><td>驱动器 → 主机</td><td>报告当前状态</td></tr>
+</tbody>
+</table></div></section><section><h2>正向使能</h2><div class="scroll"><table>
+<thead><tr><th>请求</th><th>基本值</th><th>等待状态</th></tr></thead>
+<tbody>
+<tr><td>Shutdown</td><td><code>0x0006</code></td><td>Ready to switch on</td></tr>
+<tr><td>Switch on</td><td><code>0x0007</code></td><td>Switched on</td></tr>
+<tr><td>Enable operation</td><td><code>0x000F</code></td><td>Operation enabled</td></tr>
+</tbody>
+</table></div></section><section><h2>逐步回滚</h2><div class="note">从 Ready to switch on 发 0x0007 是 Switch on；从 Operation enabled 发同一值是 Disable operation。</div><div class="scroll"><table>
+<thead><tr><th>请求</th><th>基本值</th><th>等待状态</th></tr></thead>
+<tbody>
+<tr><td>Disable operation</td><td><code>0x0007</code></td><td>Switched on</td></tr>
+<tr><td>Shutdown</td><td><code>0x0006</code></td><td>Ready to switch on</td></tr>
+<tr><td>Disable voltage</td><td><code>0x0000</code></td><td>Switch on disabled</td></tr>
+</tbody>
+</table></div></section><section><h2>用掩码解码</h2><div class="note">示例：0x0427 &amp; 0x006F = 0x0027。保存原始字；bit 10 的含义还要对照工作模式与设备手册。</div><div class="scroll"><table>
+<thead><tr><th>状态</th><th>用于筛选的掩码</th><th>筛选结果应等于</th></tr></thead>
+<tbody>
+<tr><td>Not ready to switch on</td><td><code>0x004F</code></td><td><code>0x0000</code></td></tr>
+<tr><td>Switch on disabled</td><td><code>0x004F</code></td><td><code>0x0040</code></td></tr>
+<tr><td>Ready to switch on</td><td><code>0x006F</code></td><td><code>0x0021</code></td></tr>
+<tr><td>Switched on</td><td><code>0x006F</code></td><td><code>0x0023</code></td></tr>
+<tr><td>Operation enabled</td><td><code>0x006F</code></td><td><code>0x0027</code></td></tr>
+<tr><td>Quick stop active</td><td><code>0x006F</code></td><td><code>0x0007</code></td></tr>
+<tr><td>Fault reaction active</td><td><code>0x004F</code></td><td><code>0x000F</code></td></tr>
+<tr><td>Fault</td><td><code>0x004F</code></td><td><code>0x0008</code></td></tr>
+</tbody>
+</table></div></section><section><h2>逐次记录请求与反馈</h2><div class="note"><pre>记录项：轴号｜反馈时刻｜原始 0x6041｜掩码｜结果｜下一步</pre>例如已请求 0x000F，读回 0x0023。0x0023 &amp; 0x006F 仍为 0x0023，对应 Switched on。继续检查使能条件和后续反馈；在确认 Operation enabled 前保留这个中间状态。</div></section><section><h2>哪些条件还要单独确认？</h2><div class="note">按行选掩码。Fault reaction active 与 Fault 分别匹配 0x000F、0x0008。先确认反馈新鲜、对应轴正确，再核对 warning、模式与机械状态。</div></section></div></div></article></main></html>

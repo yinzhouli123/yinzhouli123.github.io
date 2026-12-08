@@ -1,7 +1,6 @@
 // Published fragment IDs grouped by page. These headings stay in the article
 // and inherit their chapter's navigation entry. New headings appear by default.
 export const chapterDetails: Record<string, readonly string[]> = {
-  'articles/controller-lifecycle-chaining': ['四个极易混淆的概念必须严格区分'],
   'articles/cpp-executor': ['mutex-在实时控制中的三个风险'],
   'handbooks/canopen-canutils-cheatsheet': ['健康运行应看到'],
   'handbooks/docker': [
@@ -16,9 +15,6 @@ export const chapterDetails: Record<string, readonly string[]> = {
     'step-3检查最终配置',
     'step-4进入容器',
     'step-5检查容器详细配置',
-    '中文系统教程',
-    'docker-官方教程',
-    'github-实战仓库',
   ],
   'handbooks/ethercat-igh-cheatsheet': [
     '健康基线',
@@ -29,7 +25,7 @@ export const chapterDetails: Record<string, readonly string[]> = {
     '同一时刻的正常状态向量',
     '正常停机',
   ],
-  'handbooks/middleware': [
+  'articles/middleware': [
     '1-发现discovery',
     '2-端点匹配matching',
     '3-数据传输data-delivery',

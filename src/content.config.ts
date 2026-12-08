@@ -1,7 +1,22 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
+const lookupSchema = z.object({
+  task: z.string(),
+  answer: z.string().optional(),
+  section: z.string(),
+  checks: z.array(z.object({ key: z.string(), reading: z.string() })).min(1),
+});
+
+const searchSchema = z.object({
+  keywords: z.string().optional(),
+  referenceTerms: z.array(z.string()).optional(),
+  sections: z.array(z.object({ heading: z.string(), aliases: z.array(z.string()) })).optional(),
+});
+
 const articleSchema = z.object({
+  search: searchSchema.optional(),
+  lookup: lookupSchema.optional(),
   title: z.string(),
   summary: z.string(),
   category: z.string(),
@@ -13,11 +28,9 @@ const articleSchema = z.object({
 const handbookSchema = z.object({
   title: z.string(),
   shortTitle: z.string().optional(),
-  lookup: z.object({
-    task: z.string(),
-    section: z.string(),
-    checks: z.array(z.object({ key: z.string(), reading: z.string() })).min(1),
-  }),
+  printSheet: z.object({ task: z.string(), format: z.string() }).optional(),
+  search: searchSchema.optional(),
+  lookup: lookupSchema,
   summary: z.string(),
   category: z.string(),
   date: z.string(),

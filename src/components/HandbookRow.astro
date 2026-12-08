@@ -12,7 +12,7 @@ const search = [title, shortTitle, category, summary, keywords, lookup.task,
   ...lookup.checks.flatMap(({ key, reading }) => [key, reading])].join(' ').toLowerCase();
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<li data-tasks={tasks} data-search={tasks ? search : undefined}>
+<li data-entry={tasks ? book.id : undefined} data-tasks={tasks} data-search={tasks ? search : undefined}>
   <a class="handbook-row" href={`${base}/handbooks/${book.id}/`}>
     <span class="lookup-topic"><small>{category}</small><strong>{shortTitle ?? title}</strong></span>
     <span class="lookup-task">{lookup.task}</span>
