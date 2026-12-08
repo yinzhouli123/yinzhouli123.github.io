@@ -1,20 +1,18 @@
 ---
 title: "EtherCAT + IgH CLI 高密度速查"
-summary: "EtherCAT 已进 OP，轴位置却读错了？用 IgH 1.6 核对过程数据域的 WKC，再按实际 PDO 映射检查偏移、字节序和单位。"
+summary: "按 IgH 1.6 的主站和从站位置查启动状态、周期计数与时钟同步，再用 PDO 映射和 SDO 应答定位异常轴。"
 category: "现场总线与驱动"
 date: "2026-12-04"
 order: 9
 readingTime: 13
+search: {"keywords": "INIT PREOP SAFEOP SDO ethercat domains"}
+printSheet: {"task": "按 IgH 主站与从站位置查 WKC、ESM 与对象读取结果", "format": "A4 横向双栏 · 2 页"}
 shortTitle: "EtherCAT 与 IgH"
 spineColor: "#4a6b82"
 lookup: {"task": "从 PDO 字节读出位置反馈", "section": "示例：mapping + 原始字节", "checks": [{"key": "27 00", "reading": "在示例映射中，头两个字节按小端序解出状态字 0x0027。换设备先核对实际 PDO 顺序与偏移。"}, {"key": "20 03 00 00", "reading": "后四字节解出原始位置 800。换算物理位置还要查驱动配置中的单位、符号与缩放。"}]}
 ---
 
-<p class="muted">高密度速查 · EtherCAT / CoE / CiA 402 / IgH EtherLab 1.6</p>
-
-## EtherCAT + IgH CLI：从健康总线到过程数据
-
-轴位置异常时，从主站到应用逐层留证。
+<span id="section-1"></span><span id="ethercat--igh-cli从健康总线到过程数据"></span>
 
 <section class="takeaway" aria-labelledby="takeaways" id="takeaway">
 
@@ -141,20 +139,20 @@ LRD：逻辑读   LWR：逻辑写   LRW：逻辑读写
 
 ### 示例：mapping + 原始字节
 
-```
+先用 `ethercat pdos -m 0 -p 2` 核对示例轴的字段顺序与位长，再在对应 domain 找到该轴的起始偏移。下面用一组构造数据演示，目标和反馈各占六个字节，多字节字段按小端序读取。
+
+```text
 RxPDO 0x1600: 6040:00/16 Controlword + 607A:00/32 Target position
-Output bytes: 0F 00 E8 03 00 00 → Controlword=0x000F, target=1000
+Output bytes: 0F 00 E8 03 00 00
 
 TxPDO 0x1A00: 6041:00/16 Statusword + 6064:00/32 Position actual
-Input bytes:  27 00 20 03 00 00 → Statusword=0x0027, actual=800
+Input bytes:  27 00 20 03 00 00
 ```
 
-按图示 PDO 映射解读输入帧，CoE 多字节过程数据通常低字节在前：
+1. 输入的头两字节 `27 00` 对应 16 位状态字 `0x0027`。用该轴的 CiA 402 状态掩码判读。
+2. 接着四字节 `20 03 00 00` 对应 32 位位置 `0x00000320`，即 3 × 256 + 32 = 800。输出同理，`0F 00` 是控制字 `0x000F`，`E8 03 00 00` 是目标 1000。
 
-- `27 00` 是状态字 0x0027。
-- `20 03 00 00` 是位置原始值 0x00000320，即十进制 800。
-
-目标 1000 和反馈 800 都还带着设备的原始单位。换设备要先确认实际映射，再按驱动手册与配置核对符号、单位和缩放，才能换算角度。
+目标 1000 和反馈 800 均为设备原始位置值。比较前先对齐采样时刻；换算角度还要按驱动手册与当前配置确认符号、单位和缩放。
 
 ### 地址映射与交接通道
 
@@ -296,12 +294,12 @@ Input bytes:  27 00 20 03 00 00 → Statusword=0x0027, actual=800
 read -r -p "从站环位置: " position
 ethercat master  -m 0      # 链路、响应数
 ethercat slaves -m 0      # 拓扑、身份线索、ESM
-ethercat domains -m 0     # Size、WKC
+ethercat domains -m 0     # 比较当前与预期 WKC；不足时查本 domain 的参与者
 ethercat config -m 0 -v   # 应用配置意图与附着设备
 ethercat domains -m 0 -d 0 -v  # 参与者、方向、原始字节
 ethercat pdos -m 0 -p "$position"         # mapping
 ethercat upload -m 0 -p "$position" -t uint16 0x6041 0  # 示例：读该轴的 CiA 402 Statusword
-ethercat crc -m 0          # 物理错误迹象
+ethercat crc -m 0          # 与同负载下的上次计数比较，定位持续增长的链路错误
 ```
 
 <p>先保存证据，不先执行 <code>states</code>、<code>rescan</code>、<code>download</code>。出现 SAFEOP 与 WKC 不匹配时可优先调查该从站，但不能仅凭同时发生就确定唯一因果。</p>

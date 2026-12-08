@@ -1,0 +1,45 @@
+---
+export function getStaticPaths() {
+  const volume = '/articles/ros2-control-architecture/';
+  const notes = ['middleware', 'async', 'ros-launch', 'ros-daily', 'rt-linux', 'gitlab-ci'];
+  const chapters = [
+    'control-loop-realtime', 'hardware-interface-rm', 'async-hardware-concurrency',
+    'controller-execution-flow', 'controller-lifecycle-chaining', 'fallback-fault-diagnosis',
+  ];
+  const paths = [
+    ...notes.map(id => ({ from: 'handbooks/' + id, target: '/articles/' + id + '/', chapter: '' })),
+    ...chapters.map(id => ({ from: 'articles/' + id, target: volume, chapter: id })),
+    ...chapters.map(id => ({ from: 'handbooks/' + id, target: volume, chapter: id })),
+    { from: 'handbooks/cpp-executor', target: '/articles/cpp-executor/', chapter: '' },
+    { from: 'handbooks/ros2-control-architecture', target: volume, chapter: '' },
+    { from: 'handbooks/ros2-control-source', target: volume, chapter: 'ros2-control-source' },
+  ];
+  return paths.map(({ from, target, chapter }) => ({
+    params: { formerPath: from }, props: { target, chapter },
+  }));
+}
+
+const { target, chapter } = Astro.props;
+const path = import.meta.env.BASE_URL.replace(/\/$/, '') + target;
+const href = path + (chapter ? '#' + chapter : '');
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>转到专题手记</title>
+    <link rel="canonical" href={path} />
+    <script define:vars={{ path, chapter }}>
+      let fragment = location.hash.slice(1);
+      try { fragment = decodeURIComponent(fragment); } catch { /* Keep malformed fragments intact. */ }
+      if (chapter === 'control-loop-realtime' && fragment === '参考资料') fragment = '参考资料-1';
+      if (chapter === 'ros2-control-source' && fragment === 'lookup-task') fragment = '目标周期实测间隔与等待分支';
+      const dest = new URL(path, location.origin);
+      dest.search = location.search;
+      dest.hash = fragment || chapter;
+      location.replace(dest.href);
+    </script>
+  </head>
+  <body><p>本篇已收入专题手记。<a href={href}>继续阅读</a></p></body>
+</html>

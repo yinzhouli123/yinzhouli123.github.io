@@ -25,16 +25,16 @@
 
 ## 同步已审定内容
 
-1. 在 `robotics-hub/obsidian/` 找到审定稿，核对正文及引用的配图。
-2. 在 `robotics-hub/scripts/export_to_site.py` 的 `PUBLISH_MANIFEST` 中登记对应文章或手册。
-3. 从本站仓库根目录运行导出命令。
+任务记录应给出站点和配对私库的绝对路径及分支。按记录设置 `RN_SITE` 和 `RN_HUB`，核对两处工作区与源库白名单后再导出。
 
-   ```sh
-   python3 ../robotics-hub/scripts/export_to_site.py
-   ```
+```sh
+: "${RN_SITE:?请设置站点检出路径}" "${RN_HUB:?请设置配对私库路径}"
+git -C "$RN_SITE" status -sb
+git -C "$RN_HUB" status -sb
+python3 "$RN_HUB/scripts/export_to_site.py" --site-root "$RN_SITE"
+```
 
-4. 检查本站对应内容集合和 `public/figures/`。若发现内容有误，回源稿审校后重新导出。
-   同步方向为私库到本站，勿用公开副本覆盖私库。页面由 Astro 生成。
+脚本按 `PUBLISH_MANIFEST` 读取源库 `obsidian/` 下的审定稿、引用图、`工程手册/速查入口.json`、`工程手册/书架检索.json` 及登记的 `工程手册/print/` 文件，分别写入本站 `src/content/{articles,handbooks}/`、`public/figures/` 和 `public/cheatsheets/`。首次配对可先把输出指向空临时目录，对照已有正文和资源。打印版重建见设计指南 §7，字库及子集重建脚本在同一私库的 `scripts/fonts/`；源图重绘见配对私库 `prompts/DIAGRAM_STYLE.md`。
 
 ## 工程目录
 
@@ -42,6 +42,9 @@
 |---|---|
 | `src/pages/index.astro` | 首页的工程书架与专题手记入口 |
 | `src/pages/handbooks/`、`src/pages/articles/` | 各自的列表页与 `[slug].astro` 阅读页 |
+| `src/pages/cheatsheets/`、`public/cheatsheets/` | 打印目录与已导出的 HTML、PDF |
+| `src/components/HandbookRow.astro`、`QuickReference.astro` | 书架编目行与阅读页速查入口 |
+| `src/data/readingToc.ts`、`src/pages/[...formerPath].astro` | 目录取舍与旧路径转入专题 |
 | `src/pages/glossary.astro`、`src/data/glossary.ts` | 术语表页面及数据 |
 | `src/pages/about.astro` | 关于页 |
 | `src/layouts/` | 共用布局 `BaseLayout.astro` 和阅读布局 `ReadingLayout.astro` |
@@ -54,15 +57,7 @@
 
 ## 页面与配图
 
-改页面或新增组件前先读同目录的 `DESIGN_GUIDE.md`。新排版、卡片、配色和绘图先做一至两个样板，在本地浏览器确认后再批量应用。
-
-- 延续暖纸底（浅色 `#faf9f5` / 深色暖炭 `#26231f`）与双色分工：工程青绿（`#2b7a6c`）做主功能与秩序色（目录树、进度条、链接、分类），暖陶红（`#c15f3c`）做克制的书签点缀色（Logo 书脊、眉标、聚焦高亮）。
-- 标题、导语使用思源宋体，正文用无衬线字体，元数据与代码用等宽字体。
-- 中文标题采用 `text-wrap: balance`，避免窄字符限宽和强制断行造成单字孤行。
-- 表格维持原生表格布局与满宽，将横向滚动放在外层 `.table-wrap`。
-- 改阅读布局时检查桌面吸顶目录、移动端目录折叠，以及提示框的显示。
-- 配图在私库对应的 `figures/` 维护 Excalidraw 源文件与透明底 SVG；网页上检查图注与点击放大效果。
-- 公开文案面向读者，首页、导语、关于页和页脚避免写入内部审校流程或工具栈。
+改页面或新增组件前先读根目录 `DESIGN_GUIDE.md`。版式和配图先在一至两个样板上核对。按指南 §2–4 检查移动端与桌面、浅深主题、目录、表格、提示框和图解放大；公开文案按 §5，打印版按 §7。
 
 ## 本地预览与工程交付
 

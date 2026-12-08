@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>现场总线命令行 · 纸上速查</title><style>@page{size:A4 landscape;margin:8mm 10mm}*{box-sizing:border-box}body{margin:0;font:10pt/1.26 'PingFang SC',sans-serif;color:#242a25;background:#faf9f5}main{max-width:295mm;margin:auto;padding:8mm}article+article{break-before:page;margin-top:2rem}header{border-bottom:1.4pt solid #267565;padding-bottom:3pt;display:flex;justify-content:space-between;color:#256759}h1,h2{font-family:'Songti SC',serif}h1{font-size:19pt;margin:4pt 0}h2{font-size:12pt;color:#286859;margin:4pt 0 2pt}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6mm}.grid>div+div{border-left:1px solid #cad5ce;padding-left:4mm}table{width:100%;border-collapse:collapse}td,th{border-bottom:.5pt solid #cad5ce;padding:1.25pt 3pt;text-align:left;vertical-align:top;overflow-wrap:normal}th{background:#e6eee8}p,.note{margin:2pt 0 4pt}code{font:1em Menlo,monospace}pre{white-space:pre-wrap;overflow-wrap:normal;background:#f0f3ef;padding:3pt 5pt;margin:3pt 0;font:10pt/1.4 Menlo,monospace}section{break-inside:avoid}tr{break-inside:avoid}@media print{main{padding:0;max-width:none}body{background:white}article+article{margin:0}}@media screen and (max-width:850px){.grid{display:block}.grid>div+div{border:0;padding:0}main{padding:12px}.scroll{overflow:auto}table{min-width:30em}}</style><main><article><header><strong>现场总线命令行</strong><span>IgH 1.6 / Linux SocketCAN　1/1</span></header><h1>轴没有新反馈，先用哪套工具？</h1><div class="grid"><div><section><h2>IgH：从实际拓扑查到对象</h2><div class="note">多主站显式加 <code>-m</code>。先查 slaves，再比对 config、domain 和实际映射；表中 N 是待替换的环位置。</div><div class="scroll"><table>
+<thead><tr><th>目的</th><th>命令</th><th>风险</th></tr></thead>
+<tbody>
+<tr><td>主站与网卡概况</td><td><code>ethercat master</code></td><td>只读</td></tr>
+<tr><td>实际扫描到的从站</td><td><code>ethercat slaves [-v]</code></td><td>只读</td></tr>
+<tr><td>应用配置的从站</td><td><code>ethercat config [-v]</code></td><td>只读</td></tr>
+<tr><td>Domain、过程数据与 WKC</td><td><code>ethercat domains [-v]</code></td><td>只读</td></tr>
+<tr><td>SM、PDO assignment/mapping</td><td><code>ethercat pdos -p N</code></td><td>只读</td></tr>
+<tr><td>对象字典列表</td><td><code>ethercat sdos -p N</code></td><td>只读请求</td></tr>
+<tr><td>读取一个 CoE SDO</td><td><code>ethercat upload -p N -t uint16 0x6041 0</code></td><td>只读请求</td></tr>
+<tr><td>读取 ESC 寄存器</td><td><code>ethercat reg_read -p N ADDRESS SIZE</code></td><td>低层只读</td></tr>
+<tr><td>读取 SII</td><td><code>ethercat sii_read -p N [-v]</code></td><td>低层只读</td></tr>
+<tr><td>CRC/PHY 错误计数</td><td><code>ethercat crc</code></td><td>只读；<code>crc reset</code> 会清计数</td></tr>
+<tr><td>写 CoE SDO</td><td><code>ethercat download -p N -t TYPE INDEX SUB VALUE</code></td><td><strong>写设备</strong></td></tr>
+<tr><td>请求 ESM 状态</td><td><code>ethercat states -p N OP</code></td><td><strong>改状态</strong></td></tr>
+<tr><td>重新扫描总线</td><td><code>ethercat rescan</code></td><td><strong>改主站运行状态</strong></td></tr>
+<tr><td>写寄存器/SII</td><td><code>ethercat reg_write</code> / <code>ethercat sii_write</code></td><td><strong>高风险</strong></td></tr>
+</tbody>
+</table></div></section><section><h2>IgH 1.6 的位置参数</h2><div class="note">在 slaves / pdos / upload 中，单用 -p 2 表示绝对环位置 2；配合 -a 时表示相对于 alias 的位置。config -p 2 则选 alias 0 下的配置相对位置。对同一驱动核对实际身份、PDO 位长及域内偏移，再比反馈年龄。</div></section></div><div><section><h2>SocketCAN：从接口查到数据帧</h2><div class="note">先观察接口状态和计数变化，再过滤指定 CAN-ID。过滤命中后仍要核对状态字节与到达间隔。发送和回放会改变总线流量。</div><div class="scroll"><table>
+<thead><tr><th>目的</th><th>命令</th><th>风险</th></tr></thead>
+<tbody>
+<tr><td>查看接口、状态与计数</td><td><code>ip -details -statistics link show can0</code></td><td>只读</td></tr>
+<tr><td>配置并启动 500 kbit/s</td><td><code>ip link set can0 up type can bitrate 500000</code></td><td>改接口</td></tr>
+<tr><td>停止接口</td><td><code>ip link set can0 down</code></td><td>改接口</td></tr>
+<tr><td>观察普通 CAN 流量并显示丢帧计数</td><td><code>candump -ta -e -d can0</code></td><td>只读</td></tr>
+<tr><td>只看 11 位标识符为 0x703 的数据帧</td><td><code>candump can0,703:C00007FF</code></td><td>只读</td></tr>
+<tr><td>记录 candump 日志</td><td><code>candump -l can0</code></td><td>只读/写文件</td></tr>
+<tr><td>观察变化字节</td><td><code>cansniffer can0</code></td><td>只读</td></tr>
+<tr><td>估算总线负载</td><td><code>canbusload can0@500000</code></td><td>只读</td></tr>
+<tr><td>发送一帧</td><td><code>cansend can0 603#4041600000000000</code></td><td><strong>向总线发帧</strong></td></tr>
+<tr><td>回放日志</td><td><code>canplayer -I candump.log</code></td><td><strong>批量发帧</strong></td></tr>
+<tr><td>生成测试流量</td><td><code>cangen ...</code></td><td><strong>高风险压测</strong></td></tr>
+</tbody>
+</table></div></section><section><h2>定位节点 3 的 heartbeat</h2><div class="note">703:C00007FF 同时比对标准帧 ID、扩展帧和远程帧标志。检查 DLC、状态字节和到达间隔。没有匹配帧时，先取消过滤看全流量并检查接口计数。练习发送或回放时使用 vcan。</div></section></div></div></article></main></html>

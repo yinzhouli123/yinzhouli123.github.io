@@ -1,16 +1,16 @@
 ---
 title: "CiA 402 基本值速查"
-summary: "驱动器收到了使能命令，现在处于哪一步？对照 0x6040 控制字与 0x6041 状态字，按掩码判定 CiA 402 状态。"
+summary: "对照 CANopen 或 EtherCAT CoE 驱动的 0x6040 请求与 0x6041 状态字，查使能、回滚与故障。下例判读状态字 0x0427。"
 category: "现场总线与驱动"
 date: "2026-12-04"
 order: 11
 readingTime: 3
+search: {"sections": [{"heading": "Statusword 状态解码", "aliases": ["轴不动", "电机不转", "驱动使能状态", "0x6041"]}], "referenceTerms": ["0x6041"], "keywords": "Controlword Statusword 使能失败 Operation enabled"}
+printSheet: {"task": "逐步核对 Controlword 请求与 Statusword 掩码", "format": "A4 纵向 · 1 页"}
 shortTitle: "CiA 402 状态字速查"
 spineColor: "#4a6b82"
-lookup: {"task": "轴是否已使能？", "section": "Statusword 状态解码", "checks": [{"key": "Statusword & 0x006F", "reading": "读取 0x6041 的值再取掩码。示例读数 0x0427 与 0x006F 按位与得到 0x0027，对应 Operation enabled。"}, {"key": "bit 10", "reading": "保存原始状态字。0x0427 比 0x0027 多置的这一位，要结合工作模式与驱动手册解释。"}]}
+lookup: {"task": "轴是否已使能？", "answer": "0x0427 & 0x006F = 0x0027→Operation enabled", "section": "Statusword 状态解码", "checks": [{"key": "Statusword & 0x006F", "reading": "读取 0x6041 的值再取掩码。示例读数 0x0427 与 0x006F 按位与得到 0x0027，对应 Operation enabled。"}, {"key": "bit 10", "reading": "保存原始状态字。0x0427 比 0x0027 多置的这一位，要结合工作模式与驱动手册解释。"}]}
 ---
-
-<p class="muted">适用于 CANopen 与 EtherCAT CoE 的 CiA 402 驱动器</p>
 
 <span id="cia-402-常用基本值"></span>
 
@@ -27,6 +27,8 @@ lookup: {"task": "轴是否已使能？", "section": "Statusword 状态解码", 
 </table>
 
 ## 正向使能：6 → 7 → F
+
+每行是一个请求和一个反馈条件。读回同一轴的新 0x6041，按下文掩码解出本行的等待状态，再判断能否进入下一行。
 
 <table>
 <thead><tr><th>请求</th><th>基本值</th><th>等待状态</th></tr></thead>

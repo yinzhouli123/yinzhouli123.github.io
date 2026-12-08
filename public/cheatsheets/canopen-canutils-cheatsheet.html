@@ -1,0 +1,120 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CANopen 帧与节点状态 · 纸上速查</title><style>@page{size:A4 landscape;margin:8mm 10mm}*{box-sizing:border-box}body{margin:0;font:10pt/1.26 'PingFang SC',sans-serif;color:#242a25;background:#faf9f5}main{max-width:295mm;margin:auto;padding:8mm}article+article{break-before:page;margin-top:2rem}header{border-bottom:1.4pt solid #267565;padding-bottom:3pt;display:flex;justify-content:space-between;color:#256759}h1,h2{font-family:'Songti SC',serif}h1{font-size:19pt;margin:4pt 0}h2{font-size:12pt;color:#286859;margin:4pt 0 2pt}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6mm}.grid>div+div{border-left:1px solid #cad5ce;padding-left:4mm}table{width:100%;border-collapse:collapse}td,th{border-bottom:.5pt solid #cad5ce;padding:1.25pt 3pt;text-align:left;vertical-align:top;overflow-wrap:normal}th{background:#e6eee8}p,.note{margin:2pt 0 4pt}code{font:1em Menlo,monospace}pre{white-space:pre-wrap;overflow-wrap:normal;background:#f0f3ef;padding:3pt 5pt;margin:3pt 0;font:10pt/1.4 Menlo,monospace}section{break-inside:avoid}tr{break-inside:avoid}@media print{main{padding:0;max-width:none}body{background:white}article+article{margin:0}}@media screen and (max-width:850px){.grid{display:block}.grid>div+div{border:0;padding:0}main{padding:12px}.scroll{overflow:auto}table{min-width:30em}}.masks td:last-child{white-space:nowrap}</style>
+<main>
+<article>
+<header><strong>CANopen 帧与节点状态</strong><span>SocketCAN / can-utils · 默认连接集　1/2</span></header>
+<h1>从 CAN 接口追到节点状态</h1>
+<div class="grid">
+<div>
+<section><h2>按默认 CAN-ID 辨认帧</h2><div class="note">先核对接口、实际 Node-ID 和配置过的 COB-ID。下表以节点 3 为例。</div><div class="scroll"><table>
+<thead><tr><th>功能</th><th>默认 CAN-ID</th><th>N=3</th><th>典型数据</th></tr></thead>
+<tbody>
+<tr><td>NMT command</td><td><code>0x000</code></td><td><code>000</code></td><td><code>01 03</code> 启动 node 3</td></tr>
+<tr><td>SYNC</td><td><code>0x080</code></td><td><code>080</code></td><td>通常 DLC 0</td></tr>
+<tr><td>EMCY</td><td><code>0x080 + N</code></td><td><code>083</code></td><td>错误事件</td></tr>
+<tr><td>TIME</td><td><code>0x100</code></td><td><code>100</code></td><td>全网共用时间消息，不加Node-ID</td></tr>
+<tr><td>TPDO1</td><td><code>0x180 + N</code></td><td><code>183</code></td><td>如 Statusword + actual</td></tr>
+<tr><td>RPDO1</td><td><code>0x200 + N</code></td><td><code>203</code></td><td>如 Controlword + target</td></tr>
+<tr><td>SDO response</td><td><code>0x580 + N</code></td><td><code>583</code></td><td>从节点回复</td></tr>
+<tr><td>SDO request</td><td><code>0x600 + N</code></td><td><code>603</code></td><td>向节点请求</td></tr>
+<tr><td>Heartbeat</td><td><code>0x700 + N</code></td><td><code>703</code></td><td><code>00/04/05/7F</code></td></tr>
+</tbody>
+</table></div></section>
+<section><h2>用 heartbeat 判断 NMT</h2><div class="note"><code>candump -ta can0,703:C00007FF</code> 过滤标准数据帧。检查长度、状态字节和间隔；若 heartbeat 正常，继续查 TPDO 的时间和映射。</div></section>
+<section><h2>NMT 状态允许哪些通信？</h2><div class="scroll"><table>
+<thead><tr><th>NMT 状态</th><th>Heartbeat data</th><th>SDO</th><th>PDO</th><th>正常用途</th></tr></thead>
+<tbody>
+<tr><td>Initialization</td><td>结束时 Boot-up <code>00</code></td><td>不可用于普通访问</td><td>否</td><td>初始化应用与通信；完成后通常自动进入 Pre-op</td></tr>
+<tr><td>Pre-operational</td><td><code>7F</code></td><td>是</td><td>否</td><td>身份核对、SDO 配置、PDO mapping</td></tr>
+<tr><td>Operational</td><td><code>05</code></td><td>是</td><td>是</td><td>正常周期控制与诊断</td></tr>
+<tr><td>Stopped</td><td><code>04</code></td><td>否</td><td>否</td><td>仅保留 NMT 与 error-control 行为</td></tr>
+</tbody>
+</table></div></section>
+<section><h2>模式与目标对象</h2><p>8 CSP → 0x607A 目标位置；9 CSV → 0x60FF 目标速度；10 CST → 0x6071 目标转矩。6 Homing 按设备参数回零。</p></section>
+<section><h2>核对真实设备与数据</h2><div class="note">用 0x1018 的 Vendor、Product、Revision、Serial 对照设备清单；查 0x1017 的 heartbeat 周期。结合实际 PDO 映射、状态字与采样年龄判断新鲜度，再与同一窗口的 EMCY、SDO 和硬件读写记录比较。</div></section>
+</div>
+<div>
+<section><h2>SocketCAN 与 can-utils 操作</h2><div class="scroll"><table>
+<thead><tr><th>目的</th><th>命令</th><th>边界</th></tr></thead>
+<tbody>
+<tr><td>加载虚拟 CAN 支持</td><td><code>sudo modprobe vcan</code></td><td>加载内核模块</td></tr>
+<tr><td>创建/启用 vcan</td><td><code>sudo ip link add dev vcan0 type vcan</code><br/><code>sudo ip link set vcan0 up</code></td><td>仅本机；不测电缆、ACK、bit rate、bus-off</td></tr>
+<tr><td>查看真实接口</td><td><code>ip -details -statistics link show can0</code></td><td>看 UP、ERROR-ACTIVE、计数、drops</td></tr>
+<tr><td>观察帧</td><td><code>candump -ta -e -d can0</code></td><td><span class="tag">观察</span></td></tr>
+<tr><td>过滤 0x703</td><td><code>candump can0,703:C00007FF</code></td><td>过滤可能遮住相关帧</td></tr>
+<tr><td>记录日志</td><td><code>candump -l can0</code></td><td>保留原始证据</td></tr>
+<tr><td>变化/负载</td><td><code>cansniffer can0</code><br/><code>canbusload can0@500000</code></td><td><span class="tag">观察</span></td></tr>
+<tr><td>发送一帧</td><td><code>cansend can0 603#4041600000000000</code></td><td><span class="tag danger">改总线</span></td></tr>
+<tr><td>回放</td><td><code>canplayer -I capture.log</code></td><td><span class="tag danger">批量发帧</span>；先映射到 vcan</td></tr>
+<tr><td>生成流量</td><td><code>cangen can0 ...</code></td><td><span class="tag danger">高风险压测</span></td></tr>
+</tbody>
+</table></div></section>
+<section><h2>先查异常，再找证据</h2><p>先保存同一窗口的接口计数与未过滤流量，再过滤 heartbeat 与 TPDO。Ctrl+C 结束观察。</p><div class="scroll"><table>
+<thead><tr><th>现象</th><th>优先层</th><th>不要马上下结论</th></tr></thead>
+<tbody>
+<tr><td>heartbeat 新鲜，TPDO 过期</td><td>PDO 反馈路径 / mapping / 触发</td><td>不能说状态新鲜</td></tr>
+<tr><td>EMCY + 新鲜 Fault Statusword</td><td>驱动器故障</td><td>不等于 CAN bus-off</td></tr>
+<tr><td>bus-off</td><td>CAN 通信层</td><td>不能单凭它锁定接线、bit rate 或 ACK 中哪一个</td></tr>
+<tr><td>SDO timeout</td><td>非周期请求未按时完成</td><td>不能直接断言对象不存在</td></tr>
+<tr><td>SDO abort</td><td>从站明确拒绝</td><td>查 abort code、地址和权限</td></tr>
+</tbody>
+</table></div></section>
+</div>
+</div></article>
+<article>
+<header><strong>CANopen 帧与节点状态</strong><span>SocketCAN / can-utils · 默认连接集　2/2</span></header>
+<h1>从对象回复判断驱动状态</h1>
+<div class="grid">
+<div>
+<section><h2>常用对象字典</h2><div class="scroll"><table>
+<thead><tr><th>分组</th><th>对象</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td>基础/错误</td><td><code>1000 / 1001 / 1003</code></td><td>设备类型 / 错误寄存器 / 错误历史</td></tr>
+<tr><td>SYNC</td><td><code>0x1005 / 0x1006</code></td><td>SYNC COB-ID / 周期</td></tr>
+<tr><td>保存恢复</td><td><code>1010 / 1011</code></td><td>保存参数 / 恢复默认</td></tr>
+<tr><td>错误/在线</td><td><code>1014 / 1016 / 1017</code></td><td>EMCY COB-ID / 消费heartbeat / 生产heartbeat</td></tr>
+<tr><td>身份</td><td><code>1018</code></td><td>Vendor / Product / Revision / Serial</td></tr>
+<tr><td>PDO通信</td><td><code>1400... / 1800...</code></td><td>RPDO / TPDO通信参数</td></tr>
+<tr><td>PDO内容</td><td><code>1600... / 1A00...</code></td><td>RPDO / TPDO mapping</td></tr>
+<tr><td>驱动状态</td><td><code>603F / 6040 / 6041</code></td><td>错误码 / Controlword / Statusword</td></tr>
+<tr><td>模式</td><td><code>6060 / 6061 / 6502</code></td><td>请求模式 / 实际模式 / 支持模式</td></tr>
+<tr><td>位置</td><td><code>6064 / 607A / 607D</code></td><td>实际位置 / 目标位置 / 软件限位</td></tr>
+<tr><td>速度</td><td><code>606C / 6081 / 60FF</code></td><td>实际速度 / 轮廓速度 / 目标速度</td></tr>
+<tr><td>转矩</td><td><code>6071 / 6077</code></td><td>目标转矩 / 实际转矩</td></tr>
+<tr><td>轮廓/回零</td><td><code>6083 / 6084 / 6098...609A</code></td><td>加减速度 / 回零配置</td></tr>
+</tbody>
+</table></div></section>
+<section><h2>识别 expedited SDO 回复</h2><div class="note">先配对请求与回复的节点、索引和子索引，再读命令字节。</div><div class="scroll"><table><tbody>
+<tr><th>请求</th><td><code>40</code>读；<code>2F/2B/27/23</code>写1/2/3/4 byte</td></tr>
+<tr><th>成功回复</th><td><code>60</code>写成功；<code>4F/4B/47/43</code>读回1/2/3/4 byte</td></tr>
+<tr><th>失败回复</th><td><code>80</code> abort；后4 byte为abort code</td></tr>
+</tbody></table></div></section>
+<section><h2>一次 expedited upload 的构造例</h2><div class="note">请求 603#4041600000000000 读节点 3 的 0x6041:00。若 583 回复起始字节为 4B，随后 41 60 00 对应同一对象；数据 A7 00 按小端解为 0x00A7。若首字节为 80，解后四字节的 abort code；超时需另查应答。</div></section>
+</div>
+<div>
+<section><h2>把驱动对象与方向对齐</h2><div class="note">确认反馈新鲜后解码 Statusword，并与模式反馈一起看。</div><div class="scroll"><table>
+<thead><tr><th>对象</th><th>方向/作用</th><th>常用值或检查</th></tr></thead>
+<tbody>
+<tr><td><code>0x6040</code> Controlword</td><td>主机请求状态转换</td><td>使能 <code>06 → 07 → 0F</code>；回滚 <code>07 → 06 → 00</code></td></tr>
+<tr><td><code>0x6041</code> Statusword</td><td>驱动报告当前状态</td><td>Operation enabled：<code>(sw &amp; 0x006F) == 0x0027</code></td></tr>
+<tr><td><code>0x6060/0x6061</code></td><td>请求模式 / 实际模式</td><td>写 6060 后等待新鲜 6061</td></tr>
+<tr><td><code>0x607A</code></td><td>Target position</td><td>通常 int32；以 mapping/手册为准</td></tr>
+<tr><td><code>0x6064</code></td><td>Position actual value</td><td>通常 int32；检查单位与缩放</td></tr>
+</tbody>
+</table></div></section>
+<section><h2>从 Statusword 识别状态</h2><p>对新鲜的状态字按位与掩码，再比较匹配值。</p><div class="scroll"><table class="masks">
+<thead><tr><th>CiA 402 状态</th><th>驱动器含义</th><th>掩码 / 匹配值</th></tr></thead>
+<tbody>
+<tr><td>Not ready to switch on</td><td>驱动仍在初始化</td><td><code>0x004F / 0x0000</code></td></tr>
+<tr><td>Switch on disabled</td><td>功率级未使能；可开始标准使能序列</td><td><code>0x004F / 0x0040</code></td></tr>
+<tr><td>Ready to switch on</td><td>准备合闸</td><td><code>0x006F / 0x0021</code></td></tr>
+<tr><td>Switched on</td><td>已合闸但尚未允许运动操作</td><td><code>0x006F / 0x0023</code></td></tr>
+<tr><td>Operation enabled</td><td>功率与运动操作已允许</td><td><code>0x006F / 0x0027</code></td></tr>
+<tr><td>Quick stop active</td><td>按配置执行快速停止</td><td><code>0x006F / 0x0007</code></td></tr>
+<tr><td>Fault reaction active</td><td>正在执行故障反应</td><td><code>0x004F / 0x000F</code></td></tr>
+<tr><td>Fault</td><td>故障锁存，等待诊断/允许的 reset</td><td><code>0x004F / 0x0008</code></td></tr>
+</tbody>
+</table></div></section>
+<section><h2>模式正确，位置仍跟不上</h2><div class="note">比对 0x6060 请求与 0x6061 实际模式。对齐目标和反馈的时刻，查初始命令、跳变、单位、编码器及机械负载，再结合设备的 following error 窗口判断。</div></section>
+</div>
+</div></article>
+</main></html>

@@ -1,18 +1,16 @@
 ---
-title: "ROS2 日常速记"
+title: "ROS 2 工作空间：从源码到运行中的节点"
 summary: "源码改了，节点运行的还是旧版？在启动节点的终端查包前缀，核对 Jazzy underlay、工作空间 overlay 和配置文件位置。"
 category: "通信与调度"
 date: "2026-12-04"
-order: 4
+order: 7
 readingTime: 6
-shortTitle: "ROS2 工作空间与命令"
-spineColor: "#2b7a6c"
 lookup: {"task": "刚编译的包为何仍运行旧版本？", "section": "source 与工作空间", "checks": [{"key": "ros2 pkg prefix example_driver", "reading": "把示例包名换成目标包，在启动节点的 shell 中查看安装前缀。"}, {"key": "underlay → overlay", "reading": "Jazzy 环境先加载系统 setup.bash，再加载工作空间的 install/setup.bash，核对前缀里的可执行文件。"}]}
 ---
 
 ## source 与工作空间
 
-同一个包同时安装在系统和本地 overlay 时，源码已改、可执行程序仍旧，是两件可以同时发生的事。在实际启动节点的终端执行 `ros2 pkg prefix 包名`，确认选中的安装前缀，再核对该前缀中的可执行文件。另开一个已 source 的终端只能验证新终端的环境。
+系统和本地工作空间都安装了这个包时，在启动节点的终端执行 `ros2 pkg prefix 包名`。若返回系统前缀，核对这个终端加载环境的顺序；若已指向本地，再检查该前缀里的可执行文件。
 
 <p>source 在当前 shell 执行脚本，才能保留环境变化；直接执行脚本的子进程不会回写父 shell 环境。setup 脚本通过环境 hook 配置包索引、库和 Python 等搜索路径，具体内容由安装布局和包决定。</p>
 
@@ -61,9 +59,9 @@ ros2 bag record -e "^/can.*" # 正则匹配
 ### 话题回放
 
 ```bash
-ros2 bag play my_bag/
-ros2 bag play my_bag/ --loop
-ros2 bag play my_bag/ --rate 0.5
+ros2 bag play my_bag/  # 从已有记录回放；下面各行是独立选项
+ros2 bag play my_bag/ --loop  # 重复播放，Ctrl+C 结束
+ros2 bag play my_bag/ --rate 0.5  # 按原速的一半播放
 ros2 bag play my_bag/ --topics /can0/receive # 只回放某个topic
 ros2 bag play my_bag/ --remap /can0/receive:=/can1/receive # 重映射
 ```
@@ -129,8 +127,6 @@ node_->declare_parameter(
 
 <p>让 launch 侧可以覆盖，但仍有一个可用的绝对路径默认值。</p>
 
-<hr/>
-
 ### Python 侧（launch 文件）
 
 #### 4. ament_index_python
@@ -154,8 +150,6 @@ from launch_ros.substitutions import FindPackageShare
 # 在 launch 描述中使用
 PathJoinSubstitution([FindPackageShare("example_robot_description"), "urdf", "example_master.xacro"])
 ```
-
-<hr/>
 
 ### 常见绝对路径对照
 
@@ -195,8 +189,6 @@ PathJoinSubstitution([FindPackageShare("example_robot_description"), "urdf", "ex
 </tr>
 </tbody>
 </table>
-
-<hr/>
 
 ## DDS、QoS 与同机通信
 

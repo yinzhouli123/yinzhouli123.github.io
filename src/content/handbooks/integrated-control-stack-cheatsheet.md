@@ -1,20 +1,18 @@
 ---
 title: "ros2_control + CANopen + EtherCAT 综合速查"
-summary: "控制日志里少了一拍反馈，是总线丢帧吗？对齐通信和控制的节拍，用快照序号追踪 CANopen 或 EtherCAT 上的一次收发。"
+summary: "沿同一根轴核对 Jazzy 控制器、CANopen 或 EtherCAT 总线和 CiA 402 驱动的记录，判断启动、周期交换或停机卡在哪一步。"
 category: "控制与实时"
 date: "2026-12-04"
 order: 7
 readingTime: 10
+search: {"keywords": "双速率 丢帧 状态机 反馈序号"}
+printSheet: {"task": "从 CANopen 或 EtherCAT 追踪同一轴的命令与反馈", "format": "A4 横向双栏 · 2 页"}
 shortTitle: "通信与控制栈综合速查"
 spineColor: "#c15f3c"
 lookup: {"task": "控制器读到跳号，哪一侧能证明丢帧？", "section": "健康控制周期：不同频率也能正常协作", "checks": [{"key": "1 kHz / 500 Hz", "reading": "示例中总线每 1 ms 提交一次，控制器每 2 ms 读取一次。两者同相位且先提交后读取。"}, {"key": "100 → 102", "reading": "控制侧连续两次读取可以跳过 101。回查总线侧相邻交换的反馈序号，才能区分采样跳号与通信缺帧。"}]}
 ---
 
-<p class="muted">高密度总图 · ROS2 Jazzy ros2_control × CANopen/can-utils × EtherCAT/IgH</p>
-
-## 三个模块放在一起：从正常启动到正常停机
-
-> 总线记录回答数据怎样送达，CiA 402 状态字回答驱动走到哪一步，ros2_control 状态回答哪一层软件已经就绪。沿同一拍把三处记录对上。
+<span id="section-1"></span><span id="map"></span><span id="三个模块放在一起从正常启动到正常停机"></span>
 
 ## 一张端到端图
 
@@ -166,6 +164,8 @@ FINALIZED ≠ 零速 ≠ 抱闸 ≠ 电源隔离
 </table>
 
 ## 现象 → 最小安全定位
+
+例如表里的 WKC 17/18：先按 domain 核对缺少的访问，再对照该时段各轴反馈的序号和年龄。单凭少了 1，无法指认哪根轴或哪个字段失效。表中返回值按本例插件的快照与错误处理约定解释。
 
 <table>
 <thead><tr><th>现象</th><th>先判断</th><th>ros2_control 边界</th><th>下一步证据</th></tr></thead>

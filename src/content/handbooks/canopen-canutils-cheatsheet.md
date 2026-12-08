@@ -1,20 +1,18 @@
 ---
 title: "CANopen + can-utils 高密度速查"
-summary: "抓到 CAN 帧，怎样认出启动、心跳与位置反馈？结合节点身份、COB-ID 和 PDO 映射，用 candump 解读 CANopen CC 报文。"
+summary: "从 CANopen CC 报文的标识符查节点与服务，用 can-utils 核对心跳、SDO 应答、PDO 映射和驱动状态。"
 category: "现场总线与驱动"
 date: "2026-12-04"
 order: 10
 readingTime: 16
+search: {"sections": [{"heading": "Heartbeat / NMT 值", "aliases": ["心跳超时", "心跳丢失", "节点掉线"]}], "keywords": "NMT SDO heartbeat can-utils cansend"}
+printSheet: {"task": "从节点 ID 解读 heartbeat、SDO 回复与驱动对象", "format": "A4 横向双栏 · 2 页"}
 shortTitle: "CANopen 与 can-utils"
 spineColor: "#4a6b82"
 lookup: {"task": "同一标识符，怎样区分启动帧和心跳？", "section": "Heartbeat / NMT 值", "checks": [{"key": "0x700 + Node-ID", "reading": "默认连接集下，节点 3 的启动帧和心跳都可使用 0x703。先核对节点配置与数据长度。"}, {"key": "00 / 05", "reading": "单字节 00 表示 boot-up；心跳中的 05 表示 Operational。结合发送间隔判断持续心跳。"}]}
 ---
 
-<p class="muted">高密度速查 · CAN / CANopen / CiA 402 / SocketCAN / can-utils</p>
-
-## CANopen + can-utils：从正常运行看整张图
-
-抓到一个标识符，先用配置确认它属于哪个节点、哪种服务。
+<span id="section-1"></span><span id="canopen--can-utils从正常运行看整张图"></span>
 
 <section class="takeaway" aria-labelledby="takeaways" id="takeaway">
 
@@ -160,11 +158,13 @@ CiA 301 定义通信与对象字典。查下列 PDO/SDO 标识符前，先用 ED
 
 在默认连接集中，第 2、3、4 组 TPDO 的基值分别为 0x280、0x380、0x480，对应 RPDO 为 0x300、0x400、0x500；每个基值再加节点编号。其余常用标识符见上面的节点 3 对照表。
 
-<p>对象以 Index/Sub-index 寻址。常查：0x1001 错误寄存器、0x1017 心跳周期、0x1018 身份；0x1400/0x1600 起为 RPDO 通信/映射，0x1800/0x1A00 起为 TPDO 通信/映射。具体访问权限、映射能力与可改状态以设备手册为准。</p>
+<p>查设备身份、heartbeat 周期和 PDO 映射时，展开上面的对象字典。具体访问权限和允许修改的状态，以设备手册为准。</p>
 
 <p>SDO 用于参数访问与诊断，PDO 用于交换周期数据。超时先检查响应是否到达；收到 abort 响应时，按设备手册解释返回的错误码。</p>
 
 ## Heartbeat / NMT 值
+
+默认连接集下，节点 3 的启动帧和心跳使用同一个 CAN-ID：0x700 + 3 = 0x703。先核对配置、节点和数据长度。单字节 00 表示启动，随后按实际间隔到达的心跳用下表判定 NMT 状态。
 
 <table><tbody>
 <tr><th><code>00</code></th><td>Boot-up，随后进入 Pre-operational</td></tr>
@@ -280,7 +280,9 @@ Quick stop 请求/条件可进入 Quick stop active；路径以设备与选项�
 
 ```bash
 ip -details -statistics link show can0  # 读取接口状态与累计错误计数
-candump -ta -e -d can0                 # 先保留未按节点过滤的流量，Ctrl+C 结束
+candump -ta -e -d can0                 # 记录帧的时间与标识符，Ctrl+C 结束
+# 默认连接集、节点 3：先确认接口上确有流量，再单独看 heartbeat 的间隔与状态字节
+candump -ta can0,703:C00007FF
 ```
 
 用 Node-ID 和 0x1018 身份记录定位设备。对照 heartbeat 判断 NMT 状态，再按实际 mapping 解读 PDO 的周期、样本年龄和 Statusword。最后把 EMCY、SDO 结果及超时与同一时段的硬件读写记录对齐。
@@ -295,8 +297,6 @@ candump -ta -e -d can0                 # 先保留未按节点过滤的流量，
 <tr><td>SDO abort</td><td>从站明确拒绝</td><td>查 abort code、地址和权限</td></tr>
 </tbody>
 </table>
-
-<p>主读：CiA CANopen [1] · CiA NMT [3] · CiA error control [4] · CiA SDO [5] · CiA 402 [6] · Linux SocketCAN [2] · can-utils [7]。</p>
 
 ### 工程速查 · 模式与常见对象
 
